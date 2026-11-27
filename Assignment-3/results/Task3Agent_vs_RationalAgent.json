@@ -1,0 +1,21 @@
+{
+    "Task3Agent": {
+        "wins_white": 35,
+        "wins_black": 34,
+        "total_wins": 69,
+        "total_time": 207.7969539320111,
+        "moves": 1590,
+        "avg_time": 0.1306899081333403
+    },
+    "RationalAgent": {
+        "wins_white": 0,
+        "wins_black": 0,
+        "total_wins": 0,
+        "total_time": 267.6836866240146,
+        "moves": 1554,
+        "avg_time": 0.172254624597178
+    },
+    "draws": 31,
+    "avg_game_length": 15.0,
+    "avg_game_length_plies": 31.44
+}

@@ -1,0 +1,4 @@
+1. argparse -  https://docs.python.org/3/library/argparse.html
+2. pulp - https://coin-or.github.io/pulp/
+3. hashing a dictionary - https://stackoverflow.com/questions/5884066/hashing-a-dictionary
+4. argmax - https://numpy.org/doc/stable/reference/generated/numpy.argmax.html

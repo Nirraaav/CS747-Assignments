@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Images</title>
+<style>
+/* Catppuccin Latte */
+:root {
+  color-scheme: light dark;
+  --base: #eff1f5;
+  --mantle: #e6e9ef;
+  --crust: #dce0e8;
+  --surface0: #ccd0da;
+  --surface1: #bcc0cc;
+  --text: #4c4f69;
+  --subtext: #6c6f85;
+  --overlay: #8c8fa1;
+  --accent: #8839ef;
+  --accent-soft: rgba(136, 57, 239, .13);
+  --accent-fg: #eff1f5;
+  --c-blue: #1e66f5;
+  --c-lavender: #7287fd;
+  --c-sapphire: #209fb5;
+  --c-green: #40a02b;
+  --c-yellow: #df8e1d;
+  --c-peach: #fe640b;
+  --c-red: #d20f39;
+  --c-pink: #ea76cb;
+  --c-overlay: #8c8fa1;
+  --type-fg: #ffffff;
+  --page: #ffffff;
+  --page-fold: #ccd0da;
+  --edge: rgba(76, 79, 105, .18);
+  --hover: rgba(76, 79, 105, .07);
+  --glow: radial-gradient(1100px 520px at 18% -12%, rgba(136, 57, 239, .16), transparent 70%),
+          radial-gradient(900px 460px at 92% 8%, rgba(32, 159, 181, .14), transparent 70%);
+  --shadow: 0 24px 70px rgba(76, 79, 105, .22), 0 2px 10px rgba(76, 79, 105, .10);
+}
+
+/* Catppuccin Mocha */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --base: #1e1e2e;
+    --mantle: #181825;
+    --crust: #11111b;
+    --surface0: #313244;
+    --surface1: #45475a;
+    --text: #cdd6f4;
+    --subtext: #a6adc8;
+    --overlay: #7f849c;
+    --accent: #cba6f7;
+    --accent-soft: rgba(203, 166, 247, .16);
+    --accent-fg: #1e1e2e;
+    --c-blue: #89b4fa;
+    --c-lavender: #b4befe;
+    --c-sapphire: #74c7ec;
+    --c-green: #a6e3a1;
+    --c-yellow: #f9e2af;
+    --c-peach: #fab387;
+    --c-red: #f38ba8;
+    --c-pink: #f5c2e7;
+    --c-overlay: #7f849c;
+    --type-fg: #11111b;
+    --page: #45475a;
+    --page-fold: #313244;
+    --edge: rgba(205, 214, 244, .16);
+    --hover: rgba(205, 214, 244, .07);
+    --glow: radial-gradient(1100px 520px at 18% -12%, rgba(203, 166, 247, .13), transparent 70%),
+            radial-gradient(900px 460px at 92% 8%, rgba(116, 199, 236, .10), transparent 70%);
+    --shadow: 0 24px 70px rgba(0, 0, 0, .55), 0 2px 10px rgba(0, 0, 0, .35);
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 36px 24px 52px;
+  min-height: 100vh;
+  background: var(--glow), var(--crust);
+  background-attachment: fixed;
+  color: var(--text);
+  font: 14px/1.45 Inter, "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto,
+        Ubuntu, Cantarell, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface1) transparent;
+}
+
+.mono, .pathbar a, .pathbar .current, .meta, .statusbar, .listhead {
+  font-family: ui-monospace, "JetBrains Mono", "Fira Code", "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- window ---------- */
+
+.window {
+  max-width: 1060px;
+  margin: 0 auto;
+  min-height: min(76vh, 620px);
+  display: flex;
+  flex-direction: column;
+  background: var(--base);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.headerbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  min-height: 50px;
+  background: var(--mantle);
+  border-bottom: 1px solid var(--edge);
+}
+
+
+.hb-end { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+/* buttons */
+
+.btn {
+  display: grid;
+  place-items: center;
+  width: 32px; height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--surface0);
+  color: var(--subtext);
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.btn:hover { background: var(--surface1); color: var(--text); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.active { background: var(--accent); color: var(--accent-fg); }
+.btn[disabled] { opacity: .38; cursor: default; }
+.btn[disabled]:hover { background: var(--surface0); color: var(--subtext); }
+.btn svg { width: 16px; height: 16px; }
+
+.linked { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--surface0); }
+.linked .btn { background: transparent; }
+.linked .btn:hover { background: var(--hover); }
+.linked .btn.active, .linked .btn.active:hover { background: var(--accent); color: var(--accent-fg); }
+
+/* path bar */
+
+.pathbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface0);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pathbar::-webkit-scrollbar { display: none; }
+.pathbar a, .pathbar .current {
+  display: block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--subtext);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pathbar a:hover { background: var(--hover); color: var(--text); }
+.pathbar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pathbar .current { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.pathbar .sep { color: var(--overlay); font-size: 11px; }
+
+/* search */
+
+.searchbar {
+  display: flex;
+  justify-content: center;
+  padding: 9px 14px;
+  background: var(--mantle);
+  border-bottom: 1px solid var(--edge);
+}
+.searchbar[hidden] { display: none; }
+.entry { position: relative; width: 100%; max-width: 460px; }
+.entry > svg {
+  position: absolute;
+  left: 10px; top: 50%;
+  transform: translateY(-50%);
+  width: 15px; height: 15px;
+  color: var(--overlay);
+  pointer-events: none;
+}
+.entry input {
+  width: 100%;
+  padding: 7px 12px 7px 32px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--base);
+  color: inherit;
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+.entry input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* ---------- body ---------- */
+
+.body { display: flex; flex: 1; min-height: 0; }
+
+.sidebar {
+  flex: none;
+  width: 212px;
+  padding: 12px 10px;
+  background: var(--mantle);
+  border-right: 1px solid var(--edge);
+}
+.sb-title {
+  padding: 10px 10px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--overlay);
+}
+.sb-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  color: var(--text);
+  text-decoration: none;
+}
+.sb-item:hover { background: var(--hover); }
+.sb-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sb-item.selected { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sb-item .glyph { flex: none; width: 16px; height: 16px; color: var(--overlay); }
+.sb-item.selected .glyph { color: var(--accent); }
+.sb-item .svg-icon { flex: none; width: 17px; height: 17px; }
+.sb-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.window.no-sidebar .sidebar { display: none; }
+
+.content { flex: 1; min-width: 0; }
+
+/* ---------- items ---------- */
+
+.listhead {
+  display: none;
+  gap: 14px;
+  padding: 12px 24px 8px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--overlay);
+}
+[data-view="list"] .listhead { display: grid; grid-template-columns: 24px minmax(0, 1fr) 96px 168px; }
+
+.items { list-style: none; margin: 0; padding: 0; }
+.item[hidden] { display: none; }
+.item a {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+  transition: background .1s, color .1s;
+}
+.item a:hover { background: var(--hover); }
+.item a:active, .item a:focus-visible { background: var(--accent); color: var(--accent-fg); outline: none; }
+.item a:active .meta, .item a:focus-visible .meta { color: var(--accent-fg); opacity: .8; }
+
+.icon { position: relative; flex: none; }
+.svg-icon { display: block; width: 100%; height: 100%; }
+.ext {
+  position: absolute;
+  left: 16.4%; right: 16.4%;
+  top: 59.4%; height: 23.4%;
+  display: grid;
+  place-items: center;
+  color: var(--type-fg);
+  font-family: ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+}
+.thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px var(--edge);
+  background: var(--surface0);
+}
+
+/* icon (grid) view */
+
+[data-view="grid"] .items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 2px;
+  padding: 18px;
+}
+[data-view="grid"] .item a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 6px 15px;
+  text-align: center;
+}
+[data-view="grid"] .icon { width: 58px; height: 58px; }
+[data-view="grid"] .label {
+  font-size: 12.5px;
+  line-height: 1.35;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+[data-view="grid"] .meta { display: none; }
+
+/* list view */
+
+[data-view="list"] .items { padding: 8px 12px 16px; }
+[data-view="list"] .item a {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 96px 168px;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+[data-view="list"] .icon { width: 24px; height: 24px; }
+[data-view="list"] .ext { display: none; }
+[data-view="list"] .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+[data-view="list"] .meta { font-size: 12px; color: var(--subtext); white-space: nowrap; }
+
+/* empty states */
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 76px 20px;
+  text-align: center;
+  color: var(--subtext);
+}
+.placeholder[hidden] { display: none; }
+.placeholder .svg-icon { width: 76px; height: 76px; opacity: .4; margin-bottom: 8px; }
+.placeholder strong { font-size: 16.5px; font-weight: 700; color: var(--text); }
+.placeholder span { font-size: 13px; }
+
+/* status bar */
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 16px;
+  background: var(--mantle);
+  border-top: 1px solid var(--edge);
+  font-size: 11.5px;
+  color: var(--subtext);
+}
+.statusbar kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: var(--surface0);
+  font: inherit;
+  font-size: 10.5px;
+  color: var(--text);
+}
+.hint { display: flex; align-items: center; gap: 6px; }
+
+@media (max-width: 780px) {
+  body { padding: 0; }
+  .window { min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; }
+  .sidebar, .hint, #sidebar-btn { display: none; }
+}
+@media (max-width: 480px) {
+  [data-view="list"] .listhead, [data-view="list"] .item a { grid-template-columns: 24px minmax(0, 1fr) 88px; }
+  [data-view="list"] .date { display: none; }
+}
+</style>
+</head>
+<body>
+<h1 class="sr-only">Images</h1>
+<div class="window">
+<header class="headerbar">
+<button class="btn" type="button" id="sidebar-btn" aria-pressed="true" aria-label="Toggle sidebar" title="Toggle sidebar (F9)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><path d="M6.4 2.8v10.4"/></svg></button>
+<div class="linked"><a class="btn" href="../index.html" aria-label="Back" title="Back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></a><button class="btn" type="button" disabled aria-label="Forward"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg></button></div>
+<nav class="pathbar" aria-label="Location"><a href="../../index.html">cs747-clean</a><span class="sep">/</span><a href="../index.html">Assignment-1</a><span class="sep">/</span><span class="current" aria-current="page">Images</span></nav>
+<div class="hb-end"><button class="btn" type="button" id="search-btn" aria-expanded="false" aria-label="Search this folder" title="Search (Ctrl+F)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.2 3.2"/></svg></button><div class="linked"><button class="btn active" type="button" data-set-view="grid" aria-pressed="true" aria-label="Icon view" title="Icon view"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1.3"/><rect x="9" y="2" width="5" height="5" rx="1.3"/><rect x="2" y="9" width="5" height="5" rx="1.3"/><rect x="9" y="9" width="5" height="5" rx="1.3"/></svg></button><button class="btn" type="button" data-set-view="list" aria-pressed="false" aria-label="List view" title="List view"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3" width="2.4" height="2.4" rx=".8"/><rect x="6" y="3.4" width="8" height="1.6" rx=".8"/><rect x="2" y="6.8" width="2.4" height="2.4" rx=".8"/><rect x="6" y="7.2" width="8" height="1.6" rx=".8"/><rect x="2" y="10.6" width="2.4" height="2.4" rx=".8"/><rect x="6" y="11" width="8" height="1.6" rx=".8"/></svg></button></div></div>
+</header>
+<div class="searchbar" id="searchbar" hidden><div class="entry"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.2 3.2"/></svg><input id="filter" type="text" placeholder="Search this folder…" autocomplete="off" spellcheck="false" aria-label="Search this folder"></div></div>
+<div class="body">
+<aside class="sidebar">
+<div class="sb-title">Places</div>
+<a class="sb-item" href="../../index.html"><svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 7.2 8 2.5l5.5 4.7V13a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5z"/></svg><span>cs747-clean</span></a>
+<a class="sb-item" href="../index.html"><svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3.5"/><path d="m4 7.5 4-4 4 4"/></svg><span>Parent folder</span></a>
+</aside>
+<main class="content" id="content" data-view="grid">
+<div class="listhead"><span></span><span>Name</span><span>Size</span><span>Modified</span></div>
+<ul class="items">
+<li class="item file" data-name="task1-eps_greedy-20250831-130325.png"><a href="task1-Eps_Greedy-20250831-130325.png" title="task1-Eps_Greedy-20250831-130325.png — 22.9 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRn4DAABXRUJQVlA4IHIDAAAQFwCdASqAAIAAPpVAmUklo6IhMBQKALASiWcA1DVs/4YBVV/3w1//8Fa/wHabjg2jHYDfP/jOwKzfRH0gU0vxg/UvsDdFn9m/ZNJW1l3FoFFpARjIHo4MiUeKuocU39FZY+IFRPCuMbAySWhTukRHijwMqa1wB6Z5yQY43u19MXtohy0Lk+7NrwtKh5aEplwf2DQcM+yJRkav64sOc0t0QjXZOW/5eDzaTCBgHjz85zrVXTdvImFgFolzIYWHMGQAAP64BBCHuF2bF/zNgBp7YIUIOX9JZPUSklR6PLD+qhakzToOgwiMeUvbx4Wbw0EO1bwWWA2seqxs9qXn0oFxXHAexkJnRaZKvzpaPX9UdHl4dwbZ/11JMCtblMmV53bz1d8LhYYYlPxT8M/EK7QK1fVghSpMjkzXwu/aC6Laa309Td8OhuyN9c8nFi/Gg/QS/9YMqAARkl197OEaYIqrp9wEJxXSnmT5LIx/6thqu3FI2W3z/L2tA/HnCM9kSATLABO/T8U4jCUmAd6J2eYqVd1I9JWlgUEld1QBo/7UFwFBzew1N+kAugpF95TMsz5UjwWryLDmPJp8nDqSJwHDtrpgjmBFqa8i4QoUUvUIo+qW/gvwz8TyMg3jcM/LOWfWPL7KUcHxc9AjV9gEkmirNj/oXO9ebSwMC60bqjcSl5zrEbMAYslEEj8JYfNtVKBdtD/91ugMM3J/FB2NAfgE3riynYsg0UrpBbAu87fJfsjrwZhCXWY9YRnhH1UYpfyFBW1jAGH9zIzHpo9i9rAXWgLX2zNlEXaWXEeQLQrGkYxKAEKvXzrlyIm586tgWx66/9m7F+GL79XAAg+S6Qeh2ZRdwAzM111LpuiDYi1Q74TIBq99lm2bgn88YJhuB3z+Q+AH+6+4Yo3NPh/Sy4IByOi2UKgTnJXbjzwAeqc3yba1AEL7TUH0mJbB75QNN9yOvgfOlBrqXBrkpm6i5GJjDewyKyaldZXspwAWlTSU4BbjQZOtrTK2BLEbxDCpfXxgg+RsZ/4OiCRWbHE+0obQPAhC7pKDBjlebJS1QXhwIkLfPH70vFquIYfMAsov6X3VNdz+PdygiO0SDI8J/LICMD5Kwl3gA+XWa8Svxdtl9YIHDD3nOeKxllgfejafIooiyEPaOGD6TD+NAR3z2qAAAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-Eps_Greedy-20250831-130325.png</span><span class="meta size">22.9 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-eps_greedy-20250831-133732.png"><a href="task1-Eps_Greedy-20250831-133732.png" title="task1-Eps_Greedy-20250831-133732.png — 118.5 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRnIDAABXRUJQVlA4IGYDAADQFgCdASqAAIAAPpVCnUklo6MhLJUqQLASiWcA1HF9f/4BNt/+f/fF///wVr/AWacYGA311+a6JOkXmjeMT6q9ZTpwftd7F/7cj6fwGin5Bd7mXv6tt8owcJrWPab5uZJqXI5B5A/rMVtdAgedQzIVZywoBj3Ha5mi4Ts2gdnyfZRvT0LmylJDsnNPpwNdCUfSWAyNV7yEhI9FL9uIUXgsIs6yeLGgXHiXKyVBgChMi4pjE3A2rBCukhFJm8drAAD+r4Rrc1dznPGT0l7mAp0OirvPPYBqPtUFpyiOBKg5r4RCL8nTxTIkMGuT+ENT7KdN/ry5tDy9WGQKdEw2e7yFIPPeGf77CZ67rm0FajRMoXhjUVl7GnuvXBxuIzRmnGkfowUtXVlQbCW8HeEI+9sdAlWYzZmVqSwj+V1DI41OMCkAARUsTcHhIiYc4HU6OxQEaULv+SahTV1Kdk0lN7bI7VFS8E07NrvFnb+ULOXC/jBdEAAW9aRl4fNM4g36LUvBHBC4OCYTt0Kw7qlG7GJ4p989ZkegsllH6TylzlClbxdROBFW9VeCYVrg7WGho0LAPUT5CeeaUX+R/fwBz9oVDqPFiGz8thANCnFZyzE8WHX8NXPxA28wQfRPBYvlpYiCZCMr9hxCpjI7bQjrX3lXOCIvhfYG3pZc8EoIT+i+UFXFZNq6QGlQ6zvh2ylk3dJFrFUqYi0xkRmtN0quDd9weE+3NNWb/MVuIbGTtBHnzc9kMC0Xorz/4It2UTHHyWAHZBhm82rFi1z26YrKF4Lp2DwHZBhmO6X0FlMW853AYUTyEVrFdcfcU2KMtpG1asKfi3MWIgqkrLQNWUVCHCa/LqiF/4GG4WRX/x8KCfZlOKSALFCxlRmRhkUm914D4t5OlXulxhHWvuz+QAQ2U2T10wQx0Qzt1qu7yahF4YVo8YdAM79ANaJS/uQO74peWlL3POPt7gvPgECvZIOyy37AetqXeNWg8w/o4Ee4dSxJn96uM0OT/qdc9C7xRiarBwEkQHOQVxyj7nLbnhKCHv7ihYCBIO35LhIgzA+PcTgHA5Y9c8uFjxLTwLXboMitmI1T6z9/aVTQ4C6Eqad9KYd8AE59r8KIk/GS3j/hO/VtuW9oPibBnbbqZNlYjFGZ/4S3gyAAAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-Eps_Greedy-20250831-133732.png</span><span class="meta size">118.5 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-eps_greedy-20250902-191327.png"><a href="task1-Eps_Greedy-20250902-191327.png" title="task1-Eps_Greedy-20250902-191327.png — 118.5 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRnIDAABXRUJQVlA4IGYDAADQFgCdASqAAIAAPpVCnUklo6MhLJUqQLASiWcA1HF9f/4BNt/+f/fF///wVr/AWacYGA311+a6JOkXmjeMT6q9ZTpwftd7F/7cj6fwGin5Bd7mXv6tt8owcJrWPab5uZJqXI5B5A/rMVtdAgedQzIVZywoBj3Ha5mi4Ts2gdnyfZRvT0LmylJDsnNPpwNdCUfSWAyNV7yEhI9FL9uIUXgsIs6yeLGgXHiXKyVBgChMi4pjE3A2rBCukhFJm8drAAD+r4Rrc1dznPGT0l7mAp0OirvPPYBqPtUFpyiOBKg5r4RCL8nTxTIkMGuT+ENT7KdN/ry5tDy9WGQKdEw2e7yFIPPeGf77CZ67rm0FajRMoXhjUVl7GnuvXBxuIzRmnGkfowUtXVlQbCW8HeEI+9sdAlWYzZmVqSwj+V1DI41OMCkAARUsTcHhIiYc4HU6OxQEaULv+SahTV1Kdk0lN7bI7VFS8E07NrvFnb+ULOXC/jBdEAAW9aRl4fNM4g36LUvBHBC4OCYTt0Kw7qlG7GJ4p989ZkegsllH6TylzlClbxdROBFW9VeCYVrg7WGho0LAPUT5CeeaUX+R/fwBz9oVDqPFiGz8thANCnFZyzE8WHX8NXPxA28wQfRPBYvlpYiCZCMr9hxCpjI7bQjrX3lXOCIvhfYG3pZc8EoIT+i+UFXFZNq6QGlQ6zvh2ylk3dJFrFUqYi0xkRmtN0quDd9weE+3NNWb/MVuIbGTtBHnzc9kMC0Xorz/4It2UTHHyWAHZBhm82rFi1z26YrKF4Lp2DwHZBhmO6X0FlMW853AYUTyEVrFdcfcU2KMtpG1asKfi3MWIgqkrLQNWUVCHCa/LqiF/4GG4WRX/x8KCfZlOKSALFCxlRmRhkUm914D4t5OlXulxhHWvuz+QAQ2U2T10wQx0Qzt1qu7yahF4YVo8YdAM79ANaJS/uQO74peWlL3POPt7gvPgECvZIOyy37AetqXeNWg8w/o4Ee4dSxJn96uM0OT/qdc9C7xRiarBwEkQHOQVxyj7nLbnhKCHv7ihYCBIO35LhIgzA+PcTgHA5Y9c8uFjxLTwLXboMitmI1T6z9/aVTQ4C6Eqad9KYd8AE59r8KIk/GS3j/hO/VtuW9oPibBnbbqZNlYjFGZ/4S3gyAAAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-Eps_Greedy-20250902-191327.png</span><span class="meta size">118.5 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-kl_ucb-20250831-133113.png"><a href="task1-KL_UCB-20250831-133113.png" title="task1-KL_UCB-20250831-133113.png — 102.9 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRkYDAABXRUJQVlA4IDoDAABwFgCdASqAAIAAPpVEnUmlpCMhLZL5ELASiWkA1mHctGD6J/n5/91hz2tj2vvQwDsCcbd9rqWKlhpHkGe5jkRJjHDow2aqDZACgs+dd3MUYrRa/soZpJeFf7ffnZTPP4FkqSD6kQZ54hkMqjLkQLTbRBz2RZOdgwWg5bB6kbLqVzs0uZp/dGFT2JzhR8+ZoQ1rAlIVbzddxOcKPudu0vr6sg86MFFhmIlH3rbv2FJocOXrAEmX+rcpBQrzIAD+/BA5TvyS2B3aZY0C+ms7Nu2uTybZOx0nsl6nwC37ZbJADuzVVus27RmovfzrP5luMnlQ5QwyF0lm0EyFu3hbtSsZvHPjAXtieRfh80wb4yxFtloSnJuXYupLxLKfuQDFV4lSO+9pC3fI1mji8d9unoZ1euSiHNXne4jg6z9jxeYOuAcEBYA9BM5Vgd1jQaRnMDBsCLFtxC6VrfAWet2wazvYmExTDO6WS3ZrppeZBboc+xS6gOsAEZDdkUPJJe3y3mZD4MPNyEXV2wtJiXaAdE+Y0TTQB6XoFXxVidsiuuqI/Ehi6QM8bCDseVNTkFgXPfem2fU0lhdAwAtKcYwq7McDyPlYWGHgMPqJ1425Rsz6SZrSbqTPVa3WuTdqAvIYIG62AUhrEks8VsXf3wvOKtIDNkpIwXCPmWCCP0xnBbUQvhr1rDECmD+zf9FmiFqmkXIV14sxgnpX4lMlLNm2SSEQ+nUZ9rqHu/sXb+Sywhf0UF3tyLIkAXtdANEdmYA9j2eOFlaXwRcCy6IIy24EzhjNkw0XVrLlErl1lWgmASeRmYjXxahziOQ+9P87jiV8Blr/4AAIJuYbxrGd2JdvvI8XGwPMaMoAUtWBslD3595nXV5Vu20BJO6UFH7wokIWBWx0j8Zab2CGQriuyZBIqQb6EACXLoklZG/78xJ5N32dp+w/5AHjJN6XTkmQR4GmsNRUjXYLPjYgCIIHk17Jq7afdBdDhADeDvxUZGGdFP6/yJGQYc3tywVxNbHPnhWfZgXWIw7ZH8be10mfoB/fxRpmO1I3j+R/bOAsTxobykuFfbZkjz/Uo92/8qhiZ0MNWjDE64jec54AAAAA" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-KL_UCB-20250831-133113.png</span><span class="meta size">102.9 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-kl_ucb-20250902-195359.png"><a href="task1-KL_UCB-20250902-195359.png" title="task1-KL_UCB-20250902-195359.png — 103.1 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRjgDAABXRUJQVlA4ICwDAAAwFwCdASqAAIAAPpVGnUmlpCMhLZJpELASiWkA1iXRs9b2///3ZfPTWP/Za8JuMCtr0Le+71PlTE0bx+6SPUE9AAc4+Xax3OzTJWGEFDxs9+bZnthznc24aj4sH64S3zO+/H/YiH+J4+NjBpXlZwe5cUYwhDHNrkD0jLug54OwMvphRapr82mimZtSt2XCOg8Pj7Nmms+GPY+5GvG8AFIWVkppbbF963ot5s3BrgofqEo2jaxZecwsvRMEfXnUV+JnoAD+/BA5YW54dMjZd1fTTOgwUjO96FxDMrbZhA5A1be/AWMREjcqCnh+Q5G39+UzFsOlHDMKOnFaltuu6DG0sQPavwdyGQPzn6he9HS2trd2KJWnGDPpG9En62VNzX0aN13mdGQOWAmzJ9x8jmvULXkUXj/ROLKP1Z86WI2LDugV1uIn4GCqTQgNwnJuWYQudoc1yarxFhIQwIxWDdaoYEgEfkxhr5KPkVtMCyEBoXeZzkAlDD85aZd8itKb+UZhKxlxaAvjWZli9dBmC3NC5vnlyyPfxyzxvhLQEtgXKvCoRRkyemAwZBp9uiCg6eXm6WwTKBfBed8dwbjYxhV2Y4HbChpCVBB9UlJjynAFLuGbfF1OvXu70yf+wj0KhaPHO9BnCNO8uSIVEAVZOSnHTYcMfqcC3aMugX34HRpscSh1wDPbTKa1AAriLUisHe1GXkWnrT/Y7kMIf4j1JxyVzcIiF8PLVVyO4u9RAMLX/7+7u+APcnPy6W1rU9L3hBDVvSmcYg14dMh6XxBOYiAgZA7iZOGAEtEDcZdnwVA+TR3A5n/QKFZKgvIgWcEhHyK6qkGdbDr+8CzOAsqUreK0yYcMAtDnHfjHVncgdOKUTtGBouGfWHggO0GWXFK9LObu/g9r8DEJwQ4HM4WMM/lnPKovDMcfuhHtW1mcGTL13CxoVllsRNuzD1JFoQRvpwhp+ea7eNSRmjwlQYU7+9te0EXo13JCrT89HEGmE2XYXXhD4Bkl0LoOz3QTsFcPftyLK/d6vS+ouki5zRhYjcj9KSUT6x4xx4tFATNIQIrmAJsvBtLDZbChQAAAAA==" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-KL_UCB-20250902-195359.png</span><span class="meta size">103.1 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-kl_ucb-20250906-202229.png"><a href="task1-KL_UCB-20250906-202229.png" title="task1-KL_UCB-20250906-202229.png — 100.0 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRk4DAABXRUJQVlA4IEIDAABwFgCdASqAAIAAPpVEnUmlpCMhLZL5ELASiWkA1mHetCT3tNv//92Xz2Vj/4LJ358JuMetBlnaR2aD5A3vfoVjwsOSvQuQXe5jtyBbd/43gvmIc53NuGpAZZ+Q7VPjAcV/D1M9IB9RLrJmR+9ztnm0ACH87xXooqQm9PJblMe17xSVjfG7TK/zu/ELM2dknsNpcfIDp7NC4hAo+527S+v5pYpf3ynA542P85mklpFnN1TS8zHnyCImbx2sAAD+8WDTZs/lFh1T6NyYzyTfuFc0nmBl0dqhV1T/4antxerQb0+5LEouXcqNu/ENi/iewEWOf3ZpJEaT3azpRn71gjfIj8h99bEWBj/qXSCl5ihBWKsfPyy/ySlu1x0tYV+r8lMX25uZ0A5E0Uvj7KsCJL/nHIdsnuQxiSf+GoiXB0veHAwB5hUCIH+UAiK4DL/rdQhBLvigon4ABfTXgvNXUcelyXbX6MNFp2fUjSxLftnVqOaUP2G8z71sa0F7LpnjrUWQ2sPSartyEqRIYlARzR/yr8y8Gj02+wmgxnKQki/bEAE4kOaXhbm6KKXCjhTUoVKFSDpOWnc0wdIxhV2Y4HgraKzrzSHegEtp16mZ9Mwq/5fiKU/FFjtPpsv/JOwp1YfnI357ueOKJR+Xc8uC7rjTaTcfiaKXfSEH8lYU/720zjzz4YKZzFnxOC8JOcx3ws04is3J2hvJP2lwy940FrvCX3Gwn9epqOAU0lAjXgpU++YaR3bkBCAEEw8cAH7njQA7ckLlmzShPC9b9sTeQSb9iXgMRld5PT6cWZjPg6jdGu+8QNrExwmYyoAb154jEupSF60/wRJjySwyIQcKMz6+np9CWwc1CJxY1NNMaQOJoHWa8K4Tz0J9cRjKW3SJVOlcbHaKG/ehCeOjzz90CjaptqrVKG5sB3pt2DcFS8ozD3nFQYP3albm8c+JcTu0V4DU7mViBpHgaW1YfVetQtLl27BuIX9c+CpaJHU+MiluV+OtFSpGMu0/1/IkUridcMtTaowFW7NQTxMSh3TCuOt2TEa1zHSiFn89CVam0fbCXiwQPtQ3QuAEHZxWLUto6p3HulXANm7PpdPmVyfvbDPAAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-KL_UCB-20250906-202229.png</span><span class="meta size">100.0 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-thompson_sampling-20250831-133333.png"><a href="task1-Thompson_Sampling-20250831-133333.png" title="task1-Thompson_Sampling-20250831-133333.png — 97.5 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRkgDAABXRUJQVlA4IDwDAAAwFgCdASqAAIAAPpVEnUilpCMhLpYZILASiWkA1PnOtdW/fn/xKp4pNlbXE7wZQP5XzA0nc0Px+vkPQlJe/gNAuV9S/MNInqC0/G8F+HYXUmHTNPNs3R1DLX/v5R2euu2rZxHF3F9DZ8UyGwgPHOX+/fCJQnRhNSAz5PJASJ5wo/Glqfdqmv1oTjqNe+tw7tCR7dM9FB6o64WBG6LbFcW+L6UW7ZZPKube79aQLuE0v2xDk25XvcD3toAA/u8A8J4oTpenAi5Z+h6/+cf0o4+yyQD0IZq/3gMRKw/69es9dH4oxMnhaVbvNJRpQ8nEgIHFWJhIBLs/KGiBIYGzyI/IffaD7iNYqXDDj1iLeo4YMk5XrKo8oIGA9YUer59iOZOPAIAT6TcK8sMdC3CRHzjx12p83hRiWpaclwdF3lMSgeoA8X+HEXQYr+9pX5nQDb5kC8q8GLGc0BvJhT1ZdkjGbusImo6AaiyG8Two85m9xh0AWY84sfVOQoEHtH1OwcS4GkMg9hgsYpBwpYCL6OijnfgKxeSx038Tw6OCMABXCeaL0ipRmUXeVa8mHVQ9vu794+UTsriQuEx3EGFzAb0Ip/h6LV4+tO+J8XdXtXd3Lugbhr2QJmClUhpcwPFGBQe7VkeN6obNV6fSqGw4Dz2KCDi2C8U1Fife6bPegipWdn5S4+of6/I478vlhBTxZwktHKmRAVNLTe3/TviNiTEHUFlSGiDRyBQLX4QsGqvKh9kAdduJV1kxXz2GjqFhb9cb2aAaMSAg1QjrZNLqTD146gwBbi474ckb7kYBV0Ym655t3amDqJQ269jOQd/HtZLBfJGa6qkAGeMDTsDNOCVigP7+x6CIK+5jamwBB9+8OHraBG3zIPQRy+w1vJQ4ReMVEqVkk6MGIS6vZ2bbKyBNS5DAgMEgCjLokoWZaVvdeUzZrAm03k01p8hL0kWyJRqf/Jx/aKRrrXiJ6UhSrjo5fETDwrsEubOfQdBqKn8/aGsft+fXjzCt+GUjnRBFpk4qgH0vhJ9gF7xLvObEqNtIJZLuKI/O0LR5zVaYBoHWde9fP/NMiu9kOefeqLhVFPE6mIpJHmErfFQAAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-Thompson_Sampling-20250831-133333.png</span><span class="meta size">97.5 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-thompson_sampling-20250902-195540.png"><a href="task1-Thompson_Sampling-20250902-195540.png" title="task1-Thompson_Sampling-20250902-195540.png — 97.5 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRkgDAABXRUJQVlA4IDwDAAAwFgCdASqAAIAAPpVEnUilpCMhLpYZILASiWkA1PnOtdW/fn/xKp4pNlbXE7wZQP5XzA0nc0Px+vkPQlJe/gNAuV9S/MNInqC0/G8F+HYXUmHTNPNs3R1DLX/v5R2euu2rZxHF3F9DZ8UyGwgPHOX+/fCJQnRhNSAz5PJASJ5wo/Glqfdqmv1oTjqNe+tw7tCR7dM9FB6o64WBG6LbFcW+L6UW7ZZPKube79aQLuE0v2xDk25XvcD3toAA/u8A8J4oTpenAi5Z+h6/+cf0o4+yyQD0IZq/3gMRKw/69es9dH4oxMnhaVbvNJRpQ8nEgIHFWJhIBLs/KGiBIYGzyI/IffaD7iNYqXDDj1iLeo4YMk5XrKo8oIGA9YUer59iOZOPAIAT6TcK8sMdC3CRHzjx12p83hRiWpaclwdF3lMSgeoA8X+HEXQYr+9pX5nQDb5kC8q8GLGc0BvJhT1ZdkjGbusImo6AaiyG8Two85m9xh0AWY84sfVOQoEHtH1OwcS4GkMg9hgsYpBwpYCL6OijnfgKxeSx038Tw6OCMABXCeaL0ipRmUXeVa8mHVQ9vu794+UTsriQuEx3EGFzAb0Ip/h6LV4+tO+J8XdXtXd3Lugbhr2QJmClUhpcwPFGBQe7VkeN6obNV6fSqGw4Dz2KCDi2C8U1Fife6bPegipWdn5S4+of6/I478vlhBTxZwktHKmRAVNLTe3/TviNiTEHUFlSGiDRyBQLX4QsGqvKh9kAdduJV1kxXz2GjqFhb9cb2aAaMSAg1QjrZNLqTD146gwBbi474ckb7kYBV0Ym655t3amDqJQ269jOQd/HtZLBfJGa6qkAGeMDTsDNOCVigP7+x6CIK+5jamwBB9+8OHraBG3zIPQRy+w1vJQ4ReMVEqVkk6MGIS6vZ2bbKyBNS5DAgMEgCjLokoWZaVvdeUzZrAm03k01p8hL0kWyJRqf/Jx/aKRrrXiJ6UhSrjo5fETDwrsEubOfQdBqKn8/aGsft+fXjzCt+GUjnRBFpk4qgH0vhJ9gF7xLvObEqNtIJZLuKI/O0LR5zVaYBoHWde9fP/NMiu9kOefeqLhVFPE6mIpJHmErfFQAAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-Thompson_Sampling-20250902-195540.png</span><span class="meta size">97.5 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-thompson_sampling-20250906-202401.png"><a href="task1-Thompson_Sampling-20250906-202401.png" title="task1-Thompson_Sampling-20250906-202401.png — 97.5 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRkgDAABXRUJQVlA4IDwDAAAwFgCdASqAAIAAPpVEnUilpCMhLpYZILASiWkA1PnOtdW/fn/xKp4pNlbXE7wZQP5XzA0nc0Px+vkPQlJe/gNAuV9S/MNInqC0/G8F+HYXUmHTNPNs3R1DLX/v5R2euu2rZxHF3F9DZ8UyGwgPHOX+/fCJQnRhNSAz5PJASJ5wo/Glqfdqmv1oTjqNe+tw7tCR7dM9FB6o64WBG6LbFcW+L6UW7ZZPKube79aQLuE0v2xDk25XvcD3toAA/u8A8J4oTpenAi5Z+h6/+cf0o4+yyQD0IZq/3gMRKw/69es9dH4oxMnhaVbvNJRpQ8nEgIHFWJhIBLs/KGiBIYGzyI/IffaD7iNYqXDDj1iLeo4YMk5XrKo8oIGA9YUer59iOZOPAIAT6TcK8sMdC3CRHzjx12p83hRiWpaclwdF3lMSgeoA8X+HEXQYr+9pX5nQDb5kC8q8GLGc0BvJhT1ZdkjGbusImo6AaiyG8Two85m9xh0AWY84sfVOQoEHtH1OwcS4GkMg9hgsYpBwpYCL6OijnfgKxeSx038Tw6OCMABXCeaL0ipRmUXeVa8mHVQ9vu794+UTsriQuEx3EGFzAb0Ip/h6LV4+tO+J8XdXtXd3Lugbhr2QJmClUhpcwPFGBQe7VkeN6obNV6fSqGw4Dz2KCDi2C8U1Fife6bPegipWdn5S4+of6/I478vlhBTxZwktHKmRAVNLTe3/TviNiTEHUFlSGiDRyBQLX4QsGqvKh9kAdduJV1kxXz2GjqFhb9cb2aAaMSAg1QjrZNLqTD146gwBbi474ckb7kYBV0Ym655t3amDqJQ269jOQd/HtZLBfJGa6qkAGeMDTsDNOCVigP7+x6CIK+5jamwBB9+8OHraBG3zIPQRy+w1vJQ4ReMVEqVkk6MGIS6vZ2bbKyBNS5DAgMEgCjLokoWZaVvdeUzZrAm03k01p8hL0kWyJRqf/Jx/aKRrrXiJ6UhSrjo5fETDwrsEubOfQdBqKn8/aGsft+fXjzCt+GUjnRBFpk4qgH0vhJ9gF7xLvObEqNtIJZLuKI/O0LR5zVaYBoHWde9fP/NMiu9kOefeqLhVFPE6mIpJHmErfFQAAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-Thompson_Sampling-20250906-202401.png</span><span class="meta size">97.5 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-thompson_sampling-20250907-021142.png"><a href="task1-Thompson_Sampling-20250907-021142.png" title="task1-Thompson_Sampling-20250907-021142.png — 97.5 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRkgDAABXRUJQVlA4IDwDAAAwFgCdASqAAIAAPpVEnUilpCMhLpYZILASiWkA1PnOtdW/fn/xKp4pNlbXE7wZQP5XzA0nc0Px+vkPQlJe/gNAuV9S/MNInqC0/G8F+HYXUmHTNPNs3R1DLX/v5R2euu2rZxHF3F9DZ8UyGwgPHOX+/fCJQnRhNSAz5PJASJ5wo/Glqfdqmv1oTjqNe+tw7tCR7dM9FB6o64WBG6LbFcW+L6UW7ZZPKube79aQLuE0v2xDk25XvcD3toAA/u8A8J4oTpenAi5Z+h6/+cf0o4+yyQD0IZq/3gMRKw/69es9dH4oxMnhaVbvNJRpQ8nEgIHFWJhIBLs/KGiBIYGzyI/IffaD7iNYqXDDj1iLeo4YMk5XrKo8oIGA9YUer59iOZOPAIAT6TcK8sMdC3CRHzjx12p83hRiWpaclwdF3lMSgeoA8X+HEXQYr+9pX5nQDb5kC8q8GLGc0BvJhT1ZdkjGbusImo6AaiyG8Two85m9xh0AWY84sfVOQoEHtH1OwcS4GkMg9hgsYpBwpYCL6OijnfgKxeSx038Tw6OCMABXCeaL0ipRmUXeVa8mHVQ9vu794+UTsriQuEx3EGFzAb0Ip/h6LV4+tO+J8XdXtXd3Lugbhr2QJmClUhpcwPFGBQe7VkeN6obNV6fSqGw4Dz2KCDi2C8U1Fife6bPegipWdn5S4+of6/I478vlhBTxZwktHKmRAVNLTe3/TviNiTEHUFlSGiDRyBQLX4QsGqvKh9kAdduJV1kxXz2GjqFhb9cb2aAaMSAg1QjrZNLqTD146gwBbi474ckb7kYBV0Ym655t3amDqJQ269jOQd/HtZLBfJGa6qkAGeMDTsDNOCVigP7+x6CIK+5jamwBB9+8OHraBG3zIPQRy+w1vJQ4ReMVEqVkk6MGIS6vZ2bbKyBNS5DAgMEgCjLokoWZaVvdeUzZrAm03k01p8hL0kWyJRqf/Jx/aKRrrXiJ6UhSrjo5fETDwrsEubOfQdBqKn8/aGsft+fXjzCt+GUjnRBFpk4qgH0vhJ9gF7xLvObEqNtIJZLuKI/O0LR5zVaYBoHWde9fP/NMiu9kOefeqLhVFPE6mIpJHmErfFQAAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-Thompson_Sampling-20250907-021142.png</span><span class="meta size">97.5 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-ucb-20250831-130454.png"><a href="task1-UCB-20250831-130454.png" title="task1-UCB-20250831-130454.png — 20.5 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRkwDAABXRUJQVlA4IEADAAAwFwCdASqAAIAAPpVEnUmlpCMhKpMamLASiWkA1o0ivfn+Xn/xKp4rlkbaAfvfeDKYuK8IGk1mj+PSiw9gn7gC1IBXV9AmxekQvUnFmWwwetMbkMtdO2VqJCd/xwfzsaP/Xz/qh3lZOK/eXeI6PSAyhAJ/lSNM9UjbjZ8AJMLPUGK4HbGQ8PuCmYm7uxOgOlHgg1s2h+qnaQHdilRC3cd2ljyZ/LCAGl1OSFo9f/Re2u4cVH7eWmJeN0iZvPwE3y3BAAD+8SDZOf7lDF8RMSzLNEd+eyssLiS9Qz2SmCRJ6CRRxY8LIu4EbNHmSdeQDZr4jVKMvY7VeEtt+TGPST2+GikGrZYWCj8vX880PktUphruECZW93UCY7RH6L4jlJ9WAUpur+6gbxTOfWwYr+DfT3msLILtmtd5Qrl7ngd+T0GphWcgjOMRi8OLzCPlffWYAAl5WiwVCoq6tkX15Js0o7HsQ/A16qLkeKzt7jW9UM8Uo5kAp8RtrNt5m6mGZzQPhhMJC1aqcsVJjsFCUGUDOs7U+M2m9A/OvG0kYGlhaRJe3Ve/scBOCyOJ/yyhRGWRMwQ57DPwJSKTHhmtmAVbFYY8JLDkYPcxga/OYoXdw8ClChSzv8sReZJ3wLiRMof461MTFYa193HHXLStuPj/q7W+PGSvPwdhz9yq8B8IUPQSCkqvkR7LCb8huPDkAA91S0sWLg2jXoCeSTXmPjY8lllIvSE25PjO2otEZ4eTyNvecPhczCBbYVYH7YhD5CpdtHvSwqTsSOUQ9WW06XviwbdkehEV9uBIFesMARzPaBeV/e6faaRTkJW9NPPGnhrmgCRrkocQA3FKp8Kzior/U43asry40DzCG5FkB8EdaSnHvyoxEAty/YJ1A5s1aCThM4b9HAB6ltq5qdp7+zuZqZVIOp5BQQCW/O0THL+9cSsrs83F/y9OmPqkMS0zcFUHhec6jUt7lC6by/KsOW3X+XZwOpvFbQqefGfhdnGz3iW1/e8PMEk0iM8wnYi4zTYjT/F0JroSZFT/Vu2fIA1xdNEaSG1Dvr8ItNAWtCP0oewxX8z/FZvLerH4DVmy+vNzU/zk60qlMPbD2eJAAAAA" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-UCB-20250831-130454.png</span><span class="meta size">20.5 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-ucb-20250831-130707.png"><a href="task1-UCB-20250831-130707.png" title="task1-UCB-20250831-130707.png — 107.5 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRkIDAABXRUJQVlA4IDYDAABQFgCdASqAAIAAPpVEnkolpCMhqhM6WLASiWkA1o0+Pfn/fn/xKp4otlDGBWw6i++11AlV40Tx9PkfQrFm1uFytP4Gvgc6y+Ddk4wmHsoWUVuvLjpoVwpN/gtqF/RNimz7Omi0BzGW9TIE1kI+DuBDdD+rt1qlo3W+yyTbDfPkuakM6f7Ha19OakOi2zsro57oOjWk+KGjUwxkcI1g3DoGQa5ulZtDPqNBvBsR+Mp2LFgplUznOoxsXdNAAP7vAPBaw0osCqfRumSfqyhNwuzyuYuuUFfO8MYwmlyIsxS7EP5nfeHBvh5r6WeVuMRjbLgRhnzMloPSo6RpmeeGJ/1Njir/MS61LrZETsAGItz8xCAfYLz32dwI9o90B51Z3uSrPqFdvFvnyIghB0aEDbzCteeYyFtBAK4d66k93tuSAALMgvq3A75jZKlkvfrmS/ejnh3ASaOGOOgi19TW9RmTjATpNhnslg7c4DL6Cc3RJTdKtRwjmMPPMvLLq49P1FW0Yys+0wkjL5p8CvqU4/TbJUwN25jKabsM+MsxIpfalXZkszMdlVrZVyi7IHgIBAE0ND5uL3bIHOqDhDlCZHDwd8KK9tu3ltVNvzhnatHqShmdIzovBMH560+hGkzpNk/QyvpYiL48ZK8ZJ16q3mHvae0/rw6ECGsysgXz3L9LdpNABQshLiZPrQsQyiRoreNu2n6Q8RJbTPGhi2q35mhT8WAGyYySyp9dkotf/qAbDhJtQQlRDh7nwBr3rOWDRANaRAxL8/y+kvZz0LaOwBdJPzSWQAEUu9tKRLLPMd4uXwxNPiHgjK6bSmeZ2R42owGWHDozFMFKYGnGzyYT6WBFfo41gTsdODU4XWB2BrpxffYVINRJi9d1k4oRr2W49fIVaH6rAZpcDkDyKoFwDYGrt/vFueuo+XJz50So5MosAqy7Btekt8xwFmQh5yhIviGy3wueAdrOihqzMVrwzR++Wo+JPbFS97lEWRMdGoCBDY9uU9vw6/i4vHoHmAijD6O6L5kS9l5MqqPeyZo83mw6O9DqsKfYGcriKnmzf4Uzpq+2dhaqLSHSx8yrU1MQz2YngACgAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-UCB-20250831-130707.png</span><span class="meta size">107.5 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-ucb-20250902-191710.png"><a href="task1-UCB-20250902-191710.png" title="task1-UCB-20250902-191710.png — 107.4 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRjYDAABXRUJQVlA4ICoDAADQFQCdASqAAIAAPpVGnkolpCMhqhJqiLASiWkA1lEPfln/mfE5694tFlrXL7wZSvAbSBTOvH0+SMKQblW0cgRPcduQQeS/jeC9sZ2jRx5slyqWbvfvT+rH/v1mDvDY1oFYN3rSZIFgJP1datO9S0azb2TaqOptpMaskDoBOI/0r2pJu0E9sSZamfnOfCN0rv2BoBOcIgNWrT9v03F4N8W8ZYo4Nj+36ssMYbq5er/XFGmDLwM6e6gA/vg8dcqiu4+vEC4Muw3nYiC7dmdcUty8bGyK/l5Xq5OSdr+Z33hwESnRbSry9SvRMT9K8gVPshZ2Vw5jsOdHAkB0ojQ6vaxGMwqz0nFwWIt6kRGVxYcoPs4kdb47n+A+bHOTJyiSNrLQ60Nv4w9aQJavkkZg/ih1hjN8En8KbM/QAA2nFiAfrqxTf7mfQIJoGzTXs+4Z6plprm62DTZcfVvNBhBDqcyvlI7fd6clg18jaDV0eanxXyyVBxj1XzniHhhT/GLfCgan6oBL+InkqoIMSnqzQDZFxqvLeFidNYwjldnOn7NiSCeTq+yvxKwbSecBx/r8ucQJsSMSMyiLR5W4PfZLlqhcqefJGb4itBA8SisQvsNVGDx6tvEB9nzfK4MWO/7p2w+xoSyU7hQyGGz2F25ehAIVWSknHEaMFABkMhkbZ5HvDDbJDAql3fWZaTwvqXhqwm1nZtSPbxIEV7VjFSF5Q8JSRMSAKKi4m+cRUVtl27RQi8dA7aZNFtnIw5mek2ZbLy0TOEKDYEO9uYOb9sDp9zd2XZ50zI1p1rJCSlvD94iPrae4JNXU17Earmqh4k5HtI44cEaXbSGAOJ/PXWnEY2w0tzdutay3ns+kDcBMkihEtZe3lywTzes2w1XgTk8lAlgagOpnfMyb/t4XdnE3uF86I8QTga7RVBgVTe7AajENAs5+cqoL02zwYqKtEhD/UehsEm6zKznn/wp2leu9Il/o0+9wc3ty6QKqKLQ7nRyFnNthIRREYbv81CuGsvXeb2rq67xMhc1sB0DxJtZFhdR+7HFGDyrf2nfFiILI4f65BdtNMAjM0EgAAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-UCB-20250902-191710.png</span><span class="meta size">107.4 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task1-ucb-20250906-194634.png"><a href="task1-UCB-20250906-194634.png" title="task1-UCB-20250906-194634.png — 107.4 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRjYDAABXRUJQVlA4ICoDAADQFQCdASqAAIAAPpVGnkolpCMhqhJqiLASiWkA1lEPfln/mfE5694tFlrXL7wZSvAbSBTOvH0+SMKQblW0cgRPcduQQeS/jeC9sZ2jRx5slyqWbvfvT+rH/v1mDvDY1oFYN3rSZIFgJP1datO9S0azb2TaqOptpMaskDoBOI/0r2pJu0E9sSZamfnOfCN0rv2BoBOcIgNWrT9v03F4N8W8ZYo4Nj+36ssMYbq5er/XFGmDLwM6e6gA/vg8dcqiu4+vEC4Muw3nYiC7dmdcUty8bGyK/l5Xq5OSdr+Z33hwESnRbSry9SvRMT9K8gVPshZ2Vw5jsOdHAkB0ojQ6vaxGMwqz0nFwWIt6kRGVxYcoPs4kdb47n+A+bHOTJyiSNrLQ60Nv4w9aQJavkkZg/ih1hjN8En8KbM/QAA2nFiAfrqxTf7mfQIJoGzTXs+4Z6plprm62DTZcfVvNBhBDqcyvlI7fd6clg18jaDV0eanxXyyVBxj1XzniHhhT/GLfCgan6oBL+InkqoIMSnqzQDZFxqvLeFidNYwjldnOn7NiSCeTq+yvxKwbSecBx/r8ucQJsSMSMyiLR5W4PfZLlqhcqefJGb4itBA8SisQvsNVGDx6tvEB9nzfK4MWO/7p2w+xoSyU7hQyGGz2F25ehAIVWSknHEaMFABkMhkbZ5HvDDbJDAql3fWZaTwvqXhqwm1nZtSPbxIEV7VjFSF5Q8JSRMSAKKi4m+cRUVtl27RQi8dA7aZNFtnIw5mek2ZbLy0TOEKDYEO9uYOb9sDp9zd2XZ50zI1p1rJCSlvD94iPrae4JNXU17Earmqh4k5HtI44cEaXbSGAOJ/PXWnEY2w0tzdutay3ns+kDcBMkihEtZe3lywTzes2w1XgTk8lAlgagOpnfMyb/t4XdnE3uF86I8QTga7RVBgVTe7AajENAs5+cqoL02zwYqKtEhD/UehsEm6zKznn/wp2leu9Il/o0+9wc3ty6QKqKLQ7nRyFnNthIRREYbv81CuGsvXeb2rq67xMhc1sB0DxJtZFhdR+7HFGDyrf2nfFiILI4f65BdtNMAjM0EgAAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task1-UCB-20250906-194634.png</span><span class="meta size">107.4 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250901-214657.png"><a href="task3_bonus_trajectories_20250901-214657.png" title="task3_bonus_trajectories_20250901-214657.png — 470.1 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRk4FAABXRUJQVlA4IEIFAACwHQCdASqAAIAAPpU+mkglo6KhMBOMOLASiWkA1VH6rxV/7n3D5EcaSBz2VRoKrb9u54fRE+5DfqNvd9EvmbefvkPEDy/U4c8v/Sp+pGXkFFxg38D9towPkC8ap6Ya+IFaegY9QairM1ZJ/kgZHfBvoFfiWVP9x36Rex22Oc8/rcce72TrOgamuI87vOWOPWDaZFRosM0g2qqn/Tkltnjs0tYnEyleBUBiEXj+6D/uCcsmvsocXn25ZEFA5YgnPMyXdhtW5NgQZsuaRJPBLxoE+wFIh59WwmWPykgW7oKL3oEQ7cw6uvZyO+Vqg9Y3jFaCLvWg9kAA/rkXMmRv2ZxVbuFdb2sqHmXlOg0Q9zk9O4HVKZn7iTmhDdKhRaM5ghOpjQVHNZhx9bA21xVqUPXpCMX4B61/TqbAKd+mwErublD5IKGcR1wfY5ZG2SZioAB+00VG1xB5D2sUnQz+tEaquqqvdunNX2sCw6wz95bZ+1zQ+ALaDiaA+5ll0aAVvHh9BNr+Ugw+ro9XrwhW3LFZuaZ1CrrqrkkXDCmw8L04XMFoFCbEv7pMBoRfOoOhC35IfdstaLtct7px7cpDY2G7ljuXbHqNAy7xxesCDnAZw1x54alIrXPP1egtm2Okx6IwhNmnxHDV36/iikCo4/ibF/pashi7hNVG1LxzyQWGWbjxdycgsVuyZYKSGoN4cQzhpoe0vQhkElhYSAPOpPNQrDawit9Zr51Eme5AeqnUAvVcrbUGMj1zC7YbqcuWFvUIV4CDIu/rNgHv06aZDWMal6A/hIIKpHS9GZsELtdtuIhZBfwQ/aH6k4H/kESI9OYkAHMMfVZ9+WStjg7T++IPOodb2UOfp4c/2iiWQtxLFoRCklX+yir5p4AmiZulZwbJ9sC98e2ZhAwPoFgueBSZzAoghqNpjXAUYsiPOKFrR/dzcOCbpjbWkRxH/Vu+aITvLPx707FVdBLamX/mLFe9mGqDEh9dnLvG92bAITLzNT6fh5gFjOkJjErgjw8/Ntj7AoXmazQ9iPJJwQ0RTnrTwRJzL9Kyphr91P1UFEsUGP7EfU8Tx+XG9ce1zFJgB9zgFuy0nHO2q6RBfvgblvszvShuwS0hjR4/8Qh85cCr4/mfyI/FdrAqI2VmCfI4IkQ7pCBdYuAtlJHuRwXY0aynUxzQcpW0emQxu69AqI/9FslbolYTCPOEO9AKvX7bdG3rL2QFzfOJmNZvtTJY7OufluOVpDiq4imti36LasrF/SLf39m6kQqJvD+zqKL4D78rYnXjcH/O1cUJnXUwyHnZ+u3N4JghvaUWZjngY69NHEicW7LqNoVeLc5ep5Fpbm8O5cNUxOnciY0xuTHzIj2IYsTyWjoi1KZET4qxW1KL2zkg6LahNsyfdiAVDtZ1fXqjrQfOPIP7yjNn2oweirkiJE52qMUNyfdZnGZgI4dStwbhZu+0KehcVB+a+vC5vKVSD625CVVWsuOgX2kiwVvVg+yrta6/cKzaCP8xVaFBTve5Tt3g7SGVlmB3TleQpHJkfcjcubCRzwYvOpmMC5xkeXTEPPLkZk0E6BmZqKPk3RX4ba5Ff0DSIugxRmZenzHDuuv1TXfv9ksLTmxDa2L8tHqO8+AdABwTowQ2ytJlY5km/QdR6YHuh9rU2z3V+cqpL6cHh4rFp0c5zOdDizEdoFQsHGjhh2JM5wnidZlfb67+XSS1w8WSCyOTBI6pePqsa3Y8JQCwjvdtsabClHRg4FRRU12POY6MMJcFlu3zy60UuRb/CY6gZpJwINDAOQAAAA==" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250901-214657.png</span><span class="meta size">470.1 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250902-195545.png"><a href="task3_bonus_trajectories_20250902-195545.png" title="task3_bonus_trajectories_20250902-195545.png — 590.1 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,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" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250902-195545.png</span><span class="meta size">590.1 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250903-183558.png"><a href="task3_bonus_trajectories_20250903-183558.png" title="task3_bonus_trajectories_20250903-183558.png — 590.1 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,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" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250903-183558.png</span><span class="meta size">590.1 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250903-183712.png"><a href="task3_bonus_trajectories_20250903-183712.png" title="task3_bonus_trajectories_20250903-183712.png — 590.1 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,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" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250903-183712.png</span><span class="meta size">590.1 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250903-183829.png"><a href="task3_bonus_trajectories_20250903-183829.png" title="task3_bonus_trajectories_20250903-183829.png — 607.0 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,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" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250903-183829.png</span><span class="meta size">607.0 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250903-183925.png"><a href="task3_bonus_trajectories_20250903-183925.png" title="task3_bonus_trajectories_20250903-183925.png — 470.1 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRk4FAABXRUJQVlA4IEIFAACwHQCdASqAAIAAPpU+mkglo6KhMBOMOLASiWkA1VH6rxV/7n3D5EcaSBz2VRoKrb9u54fRE+5DfqNvd9EvmbefvkPEDy/U4c8v/Sp+pGXkFFxg38D9towPkC8ap6Ya+IFaegY9QairM1ZJ/kgZHfBvoFfiWVP9x36Rex22Oc8/rcce72TrOgamuI87vOWOPWDaZFRosM0g2qqn/Tkltnjs0tYnEyleBUBiEXj+6D/uCcsmvsocXn25ZEFA5YgnPMyXdhtW5NgQZsuaRJPBLxoE+wFIh59WwmWPykgW7oKL3oEQ7cw6uvZyO+Vqg9Y3jFaCLvWg9kAA/rkXMmRv2ZxVbuFdb2sqHmXlOg0Q9zk9O4HVKZn7iTmhDdKhRaM5ghOpjQVHNZhx9bA21xVqUPXpCMX4B61/TqbAKd+mwErublD5IKGcR1wfY5ZG2SZioAB+00VG1xB5D2sUnQz+tEaquqqvdunNX2sCw6wz95bZ+1zQ+ALaDiaA+5ll0aAVvHh9BNr+Ugw+ro9XrwhW3LFZuaZ1CrrqrkkXDCmw8L04XMFoFCbEv7pMBoRfOoOhC35IfdstaLtct7px7cpDY2G7ljuXbHqNAy7xxesCDnAZw1x54alIrXPP1egtm2Okx6IwhNmnxHDV36/iikCo4/ibF/pashi7hNVG1LxzyQWGWbjxdycgsVuyZYKSGoN4cQzhpoe0vQhkElhYSAPOpPNQrDawit9Zr51Eme5AeqnUAvVcrbUGMj1zC7YbqcuWFvUIV4CDIu/rNgHv06aZDWMal6A/hIIKpHS9GZsELtdtuIhZBfwQ/aH6k4H/kESI9OYkAHMMfVZ9+WStjg7T++IPOodb2UOfp4c/2iiWQtxLFoRCklX+yir5p4AmiZulZwbJ9sC98e2ZhAwPoFgueBSZzAoghqNpjXAUYsiPOKFrR/dzcOCbpjbWkRxH/Vu+aITvLPx707FVdBLamX/mLFe9mGqDEh9dnLvG92bAITLzNT6fh5gFjOkJjErgjw8/Ntj7AoXmazQ9iPJJwQ0RTnrTwRJzL9Kyphr91P1UFEsUGP7EfU8Tx+XG9ce1zFJgB9zgFuy0nHO2q6RBfvgblvszvShuwS0hjR4/8Qh85cCr4/mfyI/FdrAqI2VmCfI4IkQ7pCBdYuAtlJHuRwXY0aynUxzQcpW0emQxu69AqI/9FslbolYTCPOEO9AKvX7bdG3rL2QFzfOJmNZvtTJY7OufluOVpDiq4imti36LasrF/SLf39m6kQqJvD+zqKL4D78rYnXjcH/O1cUJnXUwyHnZ+u3N4JghvaUWZjngY69NHEicW7LqNoVeLc5ep5Fpbm8O5cNUxOnciY0xuTHzIj2IYsTyWjoi1KZET4qxW1KL2zkg6LahNsyfdiAVDtZ1fXqjrQfOPIP7yjNn2oweirkiJE52qMUNyfdZnGZgI4dStwbhZu+0KehcVB+a+vC5vKVSD625CVVWsuOgX2kiwVvVg+yrta6/cKzaCP8xVaFBTve5Tt3g7SGVlmB3TleQpHJkfcjcubCRzwYvOpmMC5xkeXTEPPLkZk0E6BmZqKPk3RX4ba5Ff0DSIugxRmZenzHDuuv1TXfv9ksLTmxDa2L8tHqO8+AdABwTowQ2ytJlY5km/QdR6YHuh9rU2z3V+cqpL6cHh4rFp0c5zOdDizEdoFQsHGjhh2JM5wnidZlfb67+XSS1w8WSCyOTBI6pePqsa3Y8JQCwjvdtsabClHRg4FRRU12POY6MMJcFlu3zy60UuRb/CY6gZpJwINDAOQAAAA==" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250903-183925.png</span><span class="meta size">470.1 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250906-202426.png"><a href="task3_bonus_trajectories_20250906-202426.png" title="task3_bonus_trajectories_20250906-202426.png — 470.1 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRk4FAABXRUJQVlA4IEIFAACwHQCdASqAAIAAPpU+mkglo6KhMBOMOLASiWkA1VH6rxV/7n3D5EcaSBz2VRoKrb9u54fRE+5DfqNvd9EvmbefvkPEDy/U4c8v/Sp+pGXkFFxg38D9towPkC8ap6Ya+IFaegY9QairM1ZJ/kgZHfBvoFfiWVP9x36Rex22Oc8/rcce72TrOgamuI87vOWOPWDaZFRosM0g2qqn/Tkltnjs0tYnEyleBUBiEXj+6D/uCcsmvsocXn25ZEFA5YgnPMyXdhtW5NgQZsuaRJPBLxoE+wFIh59WwmWPykgW7oKL3oEQ7cw6uvZyO+Vqg9Y3jFaCLvWg9kAA/rkXMmRv2ZxVbuFdb2sqHmXlOg0Q9zk9O4HVKZn7iTmhDdKhRaM5ghOpjQVHNZhx9bA21xVqUPXpCMX4B61/TqbAKd+mwErublD5IKGcR1wfY5ZG2SZioAB+00VG1xB5D2sUnQz+tEaquqqvdunNX2sCw6wz95bZ+1zQ+ALaDiaA+5ll0aAVvHh9BNr+Ugw+ro9XrwhW3LFZuaZ1CrrqrkkXDCmw8L04XMFoFCbEv7pMBoRfOoOhC35IfdstaLtct7px7cpDY2G7ljuXbHqNAy7xxesCDnAZw1x54alIrXPP1egtm2Okx6IwhNmnxHDV36/iikCo4/ibF/pashi7hNVG1LxzyQWGWbjxdycgsVuyZYKSGoN4cQzhpoe0vQhkElhYSAPOpPNQrDawit9Zr51Eme5AeqnUAvVcrbUGMj1zC7YbqcuWFvUIV4CDIu/rNgHv06aZDWMal6A/hIIKpHS9GZsELtdtuIhZBfwQ/aH6k4H/kESI9OYkAHMMfVZ9+WStjg7T++IPOodb2UOfp4c/2iiWQtxLFoRCklX+yir5p4AmiZulZwbJ9sC98e2ZhAwPoFgueBSZzAoghqNpjXAUYsiPOKFrR/dzcOCbpjbWkRxH/Vu+aITvLPx707FVdBLamX/mLFe9mGqDEh9dnLvG92bAITLzNT6fh5gFjOkJjErgjw8/Ntj7AoXmazQ9iPJJwQ0RTnrTwRJzL9Kyphr91P1UFEsUGP7EfU8Tx+XG9ce1zFJgB9zgFuy0nHO2q6RBfvgblvszvShuwS0hjR4/8Qh85cCr4/mfyI/FdrAqI2VmCfI4IkQ7pCBdYuAtlJHuRwXY0aynUxzQcpW0emQxu69AqI/9FslbolYTCPOEO9AKvX7bdG3rL2QFzfOJmNZvtTJY7OufluOVpDiq4imti36LasrF/SLf39m6kQqJvD+zqKL4D78rYnXjcH/O1cUJnXUwyHnZ+u3N4JghvaUWZjngY69NHEicW7LqNoVeLc5ep5Fpbm8O5cNUxOnciY0xuTHzIj2IYsTyWjoi1KZET4qxW1KL2zkg6LahNsyfdiAVDtZ1fXqjrQfOPIP7yjNn2oweirkiJE52qMUNyfdZnGZgI4dStwbhZu+0KehcVB+a+vC5vKVSD625CVVWsuOgX2kiwVvVg+yrta6/cKzaCP8xVaFBTve5Tt3g7SGVlmB3TleQpHJkfcjcubCRzwYvOpmMC5xkeXTEPPLkZk0E6BmZqKPk3RX4ba5Ff0DSIugxRmZenzHDuuv1TXfv9ksLTmxDa2L8tHqO8+AdABwTowQ2ytJlY5km/QdR6YHuh9rU2z3V+cqpL6cHh4rFp0c5zOdDizEdoFQsHGjhh2JM5wnidZlfb67+XSS1w8WSCyOTBI6pePqsa3Y8JQCwjvdtsabClHRg4FRRU12POY6MMJcFlu3zy60UuRb/CY6gZpJwINDAOQAAAA==" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250906-202426.png</span><span class="meta size">470.1 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250907-021349.png"><a href="task3_bonus_trajectories_20250907-021349.png" title="task3_bonus_trajectories_20250907-021349.png — 470.1 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRk4FAABXRUJQVlA4IEIFAACwHQCdASqAAIAAPpU+mkglo6KhMBOMOLASiWkA1VH6rxV/7n3D5EcaSBz2VRoKrb9u54fRE+5DfqNvd9EvmbefvkPEDy/U4c8v/Sp+pGXkFFxg38D9towPkC8ap6Ya+IFaegY9QairM1ZJ/kgZHfBvoFfiWVP9x36Rex22Oc8/rcce72TrOgamuI87vOWOPWDaZFRosM0g2qqn/Tkltnjs0tYnEyleBUBiEXj+6D/uCcsmvsocXn25ZEFA5YgnPMyXdhtW5NgQZsuaRJPBLxoE+wFIh59WwmWPykgW7oKL3oEQ7cw6uvZyO+Vqg9Y3jFaCLvWg9kAA/rkXMmRv2ZxVbuFdb2sqHmXlOg0Q9zk9O4HVKZn7iTmhDdKhRaM5ghOpjQVHNZhx9bA21xVqUPXpCMX4B61/TqbAKd+mwErublD5IKGcR1wfY5ZG2SZioAB+00VG1xB5D2sUnQz+tEaquqqvdunNX2sCw6wz95bZ+1zQ+ALaDiaA+5ll0aAVvHh9BNr+Ugw+ro9XrwhW3LFZuaZ1CrrqrkkXDCmw8L04XMFoFCbEv7pMBoRfOoOhC35IfdstaLtct7px7cpDY2G7ljuXbHqNAy7xxesCDnAZw1x54alIrXPP1egtm2Okx6IwhNmnxHDV36/iikCo4/ibF/pashi7hNVG1LxzyQWGWbjxdycgsVuyZYKSGoN4cQzhpoe0vQhkElhYSAPOpPNQrDawit9Zr51Eme5AeqnUAvVcrbUGMj1zC7YbqcuWFvUIV4CDIu/rNgHv06aZDWMal6A/hIIKpHS9GZsELtdtuIhZBfwQ/aH6k4H/kESI9OYkAHMMfVZ9+WStjg7T++IPOodb2UOfp4c/2iiWQtxLFoRCklX+yir5p4AmiZulZwbJ9sC98e2ZhAwPoFgueBSZzAoghqNpjXAUYsiPOKFrR/dzcOCbpjbWkRxH/Vu+aITvLPx707FVdBLamX/mLFe9mGqDEh9dnLvG92bAITLzNT6fh5gFjOkJjErgjw8/Ntj7AoXmazQ9iPJJwQ0RTnrTwRJzL9Kyphr91P1UFEsUGP7EfU8Tx+XG9ce1zFJgB9zgFuy0nHO2q6RBfvgblvszvShuwS0hjR4/8Qh85cCr4/mfyI/FdrAqI2VmCfI4IkQ7pCBdYuAtlJHuRwXY0aynUxzQcpW0emQxu69AqI/9FslbolYTCPOEO9AKvX7bdG3rL2QFzfOJmNZvtTJY7OufluOVpDiq4imti36LasrF/SLf39m6kQqJvD+zqKL4D78rYnXjcH/O1cUJnXUwyHnZ+u3N4JghvaUWZjngY69NHEicW7LqNoVeLc5ep5Fpbm8O5cNUxOnciY0xuTHzIj2IYsTyWjoi1KZET4qxW1KL2zkg6LahNsyfdiAVDtZ1fXqjrQfOPIP7yjNn2oweirkiJE52qMUNyfdZnGZgI4dStwbhZu+0KehcVB+a+vC5vKVSD625CVVWsuOgX2kiwVvVg+yrta6/cKzaCP8xVaFBTve5Tt3g7SGVlmB3TleQpHJkfcjcubCRzwYvOpmMC5xkeXTEPPLkZk0E6BmZqKPk3RX4ba5Ff0DSIugxRmZenzHDuuv1TXfv9ksLTmxDa2L8tHqO8+AdABwTowQ2ytJlY5km/QdR6YHuh9rU2z3V+cqpL6cHh4rFp0c5zOdDizEdoFQsHGjhh2JM5wnidZlfb67+XSS1w8WSCyOTBI6pePqsa3Y8JQCwjvdtsabClHRg4FRRU12POY6MMJcFlu3zy60UuRb/CY6gZpJwINDAOQAAAA==" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250907-021349.png</span><span class="meta size">470.1 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250907-115238.png"><a href="task3_bonus_trajectories_20250907-115238.png" title="task3_bonus_trajectories_20250907-115238.png — 593.8 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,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" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250907-115238.png</span><span class="meta size">593.8 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250907-115347.png"><a href="task3_bonus_trajectories_20250907-115347.png" title="task3_bonus_trajectories_20250907-115347.png — 641.9 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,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" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250907-115347.png</span><span class="meta size">641.9 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250907-115705.png"><a href="task3_bonus_trajectories_20250907-115705.png" title="task3_bonus_trajectories_20250907-115705.png — 485.8 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRj4FAABXRUJQVlA4IDIFAABwHgCdASqAAIAAPpU+m0glo6KhLxXsALASiWkNwOWx8YH6f/2XuB2jO9+zk/q++WYCwe0srQn95Hm7OGOBfmYPSDElDQ/9fdKYjP9lQDxkpTDsRL/rtiniaivqMSva1I6pXsAgPlUK4gzBTeSXnyfToFr25jcxp5RShUHLGZUsFVQ5XbCWcuPx7d9y4aboqD6r12Onf68NIhPyJ3e4ju2YLEqaFGGt4EkYIEt+XlXaCLNzoFj6NKGIAIi+3g559hBAuPlLW26NHuTnZlWGvqy7VZ1yzQiS56veFz7/bZMytc4NRm85OVyKYt1mhQ3kCeDBG1v15C3busDWm+AA/srTXVckOr1pWifkZHmwjJm3pdRrL+6+Y9ae7FAvqtYg91Tr8+tenos718hXP+JUjNFjnhJrlUmeofo/sy2eBa7JGC+rKvxmMng6zG19RQ1+IsyGgPvlDs8OgYoGC/2w1FL2moGhk8vQzFe1YsuBXdsIbiuq9Ny3fQoyp8Vcn6YX/DgddO+UrF8eNmhGF8CQq5gSxyv5KudBlMVpQBPrPC4shJt28ZXUeD+0bmi2ZlqRM8tWuYMVlZE10KI7FiLwMQSxa/FE1FJpjX1v5bd1raQMCnJpwRif9hVgZIseACIbMKtNenvYYvtzZNj2roZMUTd3ugmOwKJoR3FAIKApAg+temVSRxaIK7YslVqmv07v+gCWsvrX/Ozj+rmxUEM6eyOZTexRJ7P6dQaQTx9FTfWbL40LrWwyxSuDu3JpII37BejrsS1cVdjQ3bUKQw8o6MKKkMwguv43mcFkhM0fcVyWfVu9SnjjPiOqavKtlnlv2SQLwNxoHjhpNJrEaFY+9h/4s/GzsAUwWFsuFJfKj1ByglzLUjNVwmsqBgMyVMPNA5d9bxAln3Au15+HcWk36EiL7KQ5YRsSjmkEStzRVJnPApg67qnR0iHqMlKXnjIkHteZ7ES/A2qdU21LViSvHs6o7u3IAmNkAcjCHZ20Soij5qyYlQuVGIm10uK4tBzOE4h76eKgBCGLISyOFzZV2aOhKXdBgLbQLPBagQUFxS44TFCLl9z4d4y+ThYsng0BZyGHg00EU9A1jZ6cle2uAruUKTJT50DvFFz4Qurq7xIUAOUNmPOCppEKeV9eYtYIeX7vFkmxbPrg1UgUBP029jVl7Pp+OWOIuuduHcfgvP6SPOgqAk0HGG5vNH/WbjdR0IrrrDwdSC2nkUPBhwicySVPWznQ4QRY9TiaLikRwiCGuYnDuVVsN8CMEufXT2s3aedQD4mG4UmmcwqZKNmOItvGQQ8aar3+6UUTRdUuLZ+XzN03hb9zNItv7nBS79zJmM4aVh7tOw4LUTpGJh2YdGUxz7HXIDP64LXuMC4ogC0SBnO9bI0eQX/I0gE32+S67i3ZzA2RvA1T8ewqHb0dd40iQQH1zfCirQq5HicedeJO8qm07fZh7VDB7mOVqdDI6uzw5Wk2GHOsgL8kzOH5gO/gZeST7kWftTRGc1aM3TPyQs25tjLmYOne+3P8P80EXbYDRoE37dlQjJEWP6oXG6d86oON9yMTbUBbD0zcpH6rXHWqtBWOTL53CGDO16oVEqQ+WlWgS9cSjkyFIOjUWJdK8kwbPDaMGrkMwaThjO+3Ywae+iO4gkPBpTiMwXMpDRo0hXkvA3JWwY3tcQ9oTCj1rszU+D0ZA3O2WNBCgOxh9ZKKDiL24iZQtRqlbET2mnChl/5mrB4IJc1w9S4m6FHeOYVYM9hR+c3XJ+Gex/wgHIAA" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250907-115705.png</span><span class="meta size">485.8 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250907-115835.png"><a href="task3_bonus_trajectories_20250907-115835.png" title="task3_bonus_trajectories_20250907-115835.png — 485.8 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRj4FAABXRUJQVlA4IDIFAABwHgCdASqAAIAAPpU+m0glo6KhLxXsALASiWkNwOWx8YH6f/2XuB2jO9+zk/q++WYCwe0srQn95Hm7OGOBfmYPSDElDQ/9fdKYjP9lQDxkpTDsRL/rtiniaivqMSva1I6pXsAgPlUK4gzBTeSXnyfToFr25jcxp5RShUHLGZUsFVQ5XbCWcuPx7d9y4aboqD6r12Onf68NIhPyJ3e4ju2YLEqaFGGt4EkYIEt+XlXaCLNzoFj6NKGIAIi+3g559hBAuPlLW26NHuTnZlWGvqy7VZ1yzQiS56veFz7/bZMytc4NRm85OVyKYt1mhQ3kCeDBG1v15C3busDWm+AA/srTXVckOr1pWifkZHmwjJm3pdRrL+6+Y9ae7FAvqtYg91Tr8+tenos718hXP+JUjNFjnhJrlUmeofo/sy2eBa7JGC+rKvxmMng6zG19RQ1+IsyGgPvlDs8OgYoGC/2w1FL2moGhk8vQzFe1YsuBXdsIbiuq9Ny3fQoyp8Vcn6YX/DgddO+UrF8eNmhGF8CQq5gSxyv5KudBlMVpQBPrPC4shJt28ZXUeD+0bmi2ZlqRM8tWuYMVlZE10KI7FiLwMQSxa/FE1FJpjX1v5bd1raQMCnJpwRif9hVgZIseACIbMKtNenvYYvtzZNj2roZMUTd3ugmOwKJoR3FAIKApAg+temVSRxaIK7YslVqmv07v+gCWsvrX/Ozj+rmxUEM6eyOZTexRJ7P6dQaQTx9FTfWbL40LrWwyxSuDu3JpII37BejrsS1cVdjQ3bUKQw8o6MKKkMwguv43mcFkhM0fcVyWfVu9SnjjPiOqavKtlnlv2SQLwNxoHjhpNJrEaFY+9h/4s/GzsAUwWFsuFJfKj1ByglzLUjNVwmsqBgMyVMPNA5d9bxAln3Au15+HcWk36EiL7KQ5YRsSjmkEStzRVJnPApg67qnR0iHqMlKXnjIkHteZ7ES/A2qdU21LViSvHs6o7u3IAmNkAcjCHZ20Soij5qyYlQuVGIm10uK4tBzOE4h76eKgBCGLISyOFzZV2aOhKXdBgLbQLPBagQUFxS44TFCLl9z4d4y+ThYsng0BZyGHg00EU9A1jZ6cle2uAruUKTJT50DvFFz4Qurq7xIUAOUNmPOCppEKeV9eYtYIeX7vFkmxbPrg1UgUBP029jVl7Pp+OWOIuuduHcfgvP6SPOgqAk0HGG5vNH/WbjdR0IrrrDwdSC2nkUPBhwicySVPWznQ4QRY9TiaLikRwiCGuYnDuVVsN8CMEufXT2s3aedQD4mG4UmmcwqZKNmOItvGQQ8aar3+6UUTRdUuLZ+XzN03hb9zNItv7nBS79zJmM4aVh7tOw4LUTpGJh2YdGUxz7HXIDP64LXuMC4ogC0SBnO9bI0eQX/I0gE32+S67i3ZzA2RvA1T8ewqHb0dd40iQQH1zfCirQq5HicedeJO8qm07fZh7VDB7mOVqdDI6uzw5Wk2GHOsgL8kzOH5gO/gZeST7kWftTRGc1aM3TPyQs25tjLmYOne+3P8P80EXbYDRoE37dlQjJEWP6oXG6d86oON9yMTbUBbD0zcpH6rXHWqtBWOTL53CGDO16oVEqQ+WlWgS9cSjkyFIOjUWJdK8kwbPDaMGrkMwaThjO+3Ywae+iO4gkPBpTiMwXMpDRo0hXkvA3JWwY3tcQ9oTCj1rszU+D0ZA3O2WNBCgOxh9ZKKDiL24iZQtRqlbET2mnChl/5mrB4IJc1w9S4m6FHeOYVYM9hR+c3XJ+Gex/wgHIAA" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250907-115835.png</span><span class="meta size">485.8 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250907-162257.png"><a href="task3_bonus_trajectories_20250907-162257.png" title="task3_bonus_trajectories_20250907-162257.png — 529.2 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRkoFAABXRUJQVlA4ID4FAAAwHgCdASqAAIAAPpE8mkglo6KhMfeLaLASCWknU+cMmMkLkP/fyEfbcbxSP6z3DY+tnB/T96stwGOyWVYrep+7hby1s2kXyGPTPv2lKXTM0cBDoB5InnISBNrNtyXM2P2y2burdXiMfb59G/EwkGtFJQ2YMGgT8L0A8uynkC2rHl5WFIJ/f9uSgTSBFJ5u1VyiSi+L0FmFbdo8vchX3hQPDaauThCZru7vggpfMUEKTRZrJ3Tj4c4ge/j+CmMEw7MJarEwmQiU10EzdEWsLPZ+l2rdC9O9cDfA4dtNBbZFei69A/OjAUTPJb69CQzXzTT0gxQBQRT3EwgAAP5wtfuDqso16Ui8Py5UX6Tmysytpg2dgtpqRaixMctY3xPM53ogy9qhAPEye7hMJrbrFr1o6DMJlMCNfAJ3VAAqoGyjp4yDVLdkzGVxPSKKlmcSbHCwSDDsE/09GpNf3tf2k40tXdPPflliVCRtWJI9iPemoji3PYFyGImCG+1DOnIioKqkzgJn56Ui5qKv8uT8C3lP/CDzrG8Crhnp0/1TlzzYsNSL2QBLgyR4+c0z3RTSL95HCjLBy+9l23mFKZ5iXXetu2s4sMwbDLN0xju1+Uvyychg4PjqeDbKWqUEvB5I8idKrq2amD9NMwHIo21FlR0sXOMCSgGGLAOA2y/5FtWQccJ9Y+ku74pmK8AhaIYGREZ/UG0Pypdq5LaFuXPBb9q74jKCvUCZUsENg2tvsA8WP508d1+sTAkqS5d8/9nH3aXbLjNaxcqHnq1ssZqN3EbaS2XkDVZQCea9dr1b6R1SFHmhEQcKgIQ/pSKpWnNE48B/OoQFvHjXrYk6RRwwVMaWTQ+wcce/CjVYPTWYr0JeFw8tuJK2WEzXzvE2gSGPeYqan2iesD9k/lp8FEKpXrTO238CK+gcaJc2m/S+8amox8bFwWFaaqsF1R0H6Nij9EIK5xoYiqET1OKB8PFWOMI3zwacEtZ561+HZknE9aqVJVbDeDYO7GcvOcbEeYAAnScX8D5BZM2CCMis52sozbrZLnYsvu9TYFKV5YSWHRhI4oZ5qWn8tPzvya4ldGPYrGvCqpGQIQHbXWy5I+Gp2uLQx0TaizC4bPa3u1ngWdpfuGna7fAQ9AdEJxekufIJtr+TAKP+EFZ3j0wsNDcmJ65wYTYNIQmPoQJFSiydJvP1e5EHUYmt/GHpvCna8px7Z9zcl9Tp2Hlh/3nY8mSboAHxrb9xfSOCB9PIbnixZWM3XKwrsIfuPMhCl7Byfces/mLhllDIyp3AIv1ky3h6wKhUA0aOoDPMD50slcxxouJeURSQ4Hp8cBvxMLNzpow6t+JFoR0GDAUgEjUMDoLl1gTwkNqv2WPimMy2ysLCwjpULlIF+8lM4eOPIYYVfddevzi1EQXhi0uGQymvk/plclI1U1Uf33xU71+PS6Bc6ZSQ3nAp5NNxY3ZZ03t1AW4MLauWuQBJSa+cOJB8opGf0DEPBVRENVdXofgXJ3hWk/aPULoizkl2bL1sHtxNYkCI/tguBEVNixMm+I4J/7DqarQzFg3ls9spBZL/TU9NBkybjldUCgv+RiSBXv38fwOowrYPFCz1MGfgBMeOeh2VpcGaFuJuv24EUW18wwJRm6IAO6QJUoAkxgQftbc10zZL5GgYehLU7UTnJgk9nKm0KHO7AM69MVkNX8MQMr9pPAkMufRsS8CXAIB4OKyfYCt8eymQA2rVcM/2urbjzCOKIovuZq6tqXwplwzgbvzoW/uRW/AjKpp3movG0cpD6AAA" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250907-162257.png</span><span class="meta size">529.2 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_bonus_trajectories_20250907-162328.png"><a href="task3_bonus_trajectories_20250907-162328.png" title="task3_bonus_trajectories_20250907-162328.png — 470.9 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRmQFAABXRUJQVlA4IFgFAADQHgCdASqAAIAAPpVAm0glpCKhLJUsSLASiWkA1en6x//Esp3z4DxXv7H3CY9dnH/R978vTgjpcf2vnh9Gf7kMII0KRX473VYD0TadntncXXvIV3YToXgftg1kTcgWuWYAvnNOh975G9MLEaj9Lo+rGPSSXwW1Z+ldajfwl2a067tyULLHI/iEB64VeUDq2RGpODDFoxqW0w7QjIL1KMQJGEscFUNcDPm8k/5hdMHDmijajpe4sW0eGMnBOAtgPlD6iXtv1DdZABiiNGLf8Fycand4ofMty/PhWcWOuwB9UZTSNaKOejBbHTWpKsX9fG9CBqtmBhzCgFxuYE8HAAAA/qk+/sHDC06NXw8Ixcu9g0HKC8hERSgjapFX4xq6MRfnV3RXtH97QSjpriYev4AGlUOgAHDAvXAGBrJVHjZsdcqCY9PZVt1O6QEHY99xim5vkvPAGRguDRWnLpKbldC0KhhO5R5kuSvXkOSWyUAIE0gQ0Kh+jf9fX/lMMx5iBbTr/UrnyrUSqpe0mA5DmsuTgGVExuIp5LaGvU/90h75DJ/Zeu3mo/N518Hq9gS8NUzMwWxsRuExS/A0H1lJhfzTh/QkQb5eGcqpyvZVRZqtINbFz13hH0gtOunA8jIQDHmDOVDzP54kdUwLkeflWnNs6x1YhRoXfJGcIwsNiLoh17WM1nTaGAGBO2bh95Q6e7FiI5CtLOCxAfeGG1gtPTzLCLacsCPd8e6mn8770OWIgQo7x/05ehMCVByHqCb/d1Upz+YRiQymkXxkX6clRCPOD+tGiLt2006X6P5qzo8tchVmzpZaZQOeCgAugwdGwiuYUCvZcjtx8vvINCOj4zaEDwSa97t6lhtyfoYeGAVX0K4J421oEmIHUBqGPmzQNF5g5jInxTBRvy5gxjsW86VQ0NDInmfzlEurA9Lx+d7ueuFVj6I2J28OrAb3E1hMPGutEdfKDmT5ervW8F3USD62wHWz12YsWKlOPr5kDOo3iCd5rrODgcalFdH5Zt84P+OTlcBQaJj6RFzOesCu7F7F6Gic4DikwSgFZBgtBGpsm1SL0jM7bMkHgtFGvkt+dlTFYBx4wKhPVXCyFWu1l6mftD44mGfOiSG+vdQHsN3gYgpuSCIFwglLYT3Yz78NnSpTv5Su8WN5TZyudQab9oByOy0qN7iMhV2qswKItHU8ADC1o3R6vKRxnrAwMsEIaZhRcQwPK1hmBOm2mwL+qkU0LWY58BQUlQz/Iy51qmjmlEaFzjYzh8tNGydXqFHGpRYWp5ZVBqyrE3XrMw0RgWr5GozhCkDDAQQEWD+5kKCzL/pbb657Y65jvr4l8bEzcH0X2Yh2T5eeM+7LysABrGE6QOC+hUOj0FoHiyY6AbzEU0qbSty+4qOKVdOSUEZ8qr4hgLl9qAbCCZDsFNwRE5Obp+8dTNlkXlR/3uFAE1ekLeS8agSWB9tmCgn31paXt+LOjMUFzj2jf6VYocvG5UAgkIgdTNSStSU5V/0vLjgnN2F7Hj25RUg3+PlNbaJ2w0OZRazRRxTPnTv2HABbVsxy+4A14466uqh+hQiNLIreqeizuVjQR5uHeih08p/GrhxiTPCEZAoGAcP9eMGXzQGnIY654p+x+gs+Qz8NGeGTjfqq97Jw/sbNyEQYNNpiENNQYdu+BqptO9x4JB2Y0avgRhlxDh3LEIYNv9RDjxt0UjbosmURm3iXLXy3tgkotXWb4xccVjtlZeBfIX3DXpHXviHoPpLyTG7OWDTSYi6JJieGhn91ErJska5Y7PUKk/rMQUP6wsg9RznpflxnEj9rNh+uB9bDAAA=" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_bonus_trajectories_20250907-162328.png</span><span class="meta size">470.9 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_comparison_20250901-214516.png"><a href="task3_comparison_20250901-214516.png" title="task3_comparison_20250901-214516.png — 284.2 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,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" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_comparison_20250901-214516.png</span><span class="meta size">284.2 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_comparison_20250903-183550.png"><a href="task3_comparison_20250903-183550.png" title="task3_comparison_20250903-183550.png — 283.2 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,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" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_comparison_20250903-183550.png</span><span class="meta size">283.2 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_comparison_20250906-202414.png"><a href="task3_comparison_20250906-202414.png" title="task3_comparison_20250906-202414.png — 279.5 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,UklGRsIFAABXRUJQVlA4ILYFAACQHACdASqAAIAAPpVAmkklo6KhLZObqLASiWUnAWeOlqC+1smPugDbL8/D58fp/9QBvH2QaeWP6laS57yNlk+PSFu/0/iJ0n0zXyB6hXlVexD0eB8FFwGhjbfLnWHCP2FPA+N69PF33UMSdMku7pYYL3hr3f/wzds1H94I9upJEtvWOG0eERw9ir/4tT/p8jfqXkVIrbeg9oTliAsL5df9WQ/wY/CdrcTJlLlIjmqgDPuomL+dEP1HdiFeblr/2OXAToeRiS1WdACLxTKtQnbgPdicwYHZYWLMQDEDeh14z3Yi8+khsbEffOmwKdAA/slmrvpjaFQKrN6tQdIt40AQfoMFFbnlQueOxlOP5Lfxmp1hgsPfW+OVdHJ1bAzGyNe/Cp5QOR8lOE8Qbp0jvy/NtyTWN1LubMBMa0DiGf+rOzzncqbgWJz4/w7uQvbbfkqRTf45tHp5V8vj2zdsc/NrrAOdsGnD27R1Dh67YVUhogQIF3eLLoGPQ/lt8+8rx3mll/uvPRr0nmWdXxuE9B1sk2u/JHCe+fKlRlwKoUHV/LKxFOY6TytnBcC7jLfwqPZA7yB2shfKBYEVNdujnILQNipJCNDbuHueeGWP6DfvFP2pszPZ1W8QbJDinO2q8cUSH/tRXKVPxc4bFgBfHKV/XmIQDMvwvZd6ExrVjGxCFPg26yilhgcxohZeEBi0G+yupy0qQOdRLbA5z4gRUvHgG5qhYI4hOOQbsnMYQO8A4FYb+QFH6j3xCr0bJ7dnejN5/y0zdnD4trpQlu6e6/q/Uq7zjnUNuUAb8dkvY731EFdFu7vIlde4khOcynDW4dCFsgU+DNzb6aQecFE9oX/C1YpiCaKOzXOqDaYjIGnT18mNOzkBIp/aSCr3utkDtOPzpMGwb/aQx+cxBjgYsZMKZrXae3aveO5sl9fgl0eXIaSXQuV1hhSkT41JoEz/lHd3epPTlowRRJIegMx2BQtGEwVsGqRkyb/pqFRQBgaPQM7HTDyLTLN2T2vEOxngn0517BxWIsXdBLZmBe16WkVvHrRKWhCJpPdqd8A69rRLt56KMHO+IeGizr8KfKGCm2JUEqAGE3Wag82kZSMRXCh3sU2dzx4SPPXZbdZRHgnTl9Vx67l7GansiSn9XlhpDx5jEcaXdxnPKS4tiGYZIFZWLAtumlMqN74ME42rPeGC/iNzdFCcLvoz8DDF0H/wNOecIwWCU4Fn9ws4rbv8ae3aveb8+fZDWcHSBsMvC55ukOCkROsm20nn5fzjs2rj6/vF68Ayp8L5Nr/h39TLGwT9NPFaHNE/F9ePkL2k/sCk7cAEtmPLcFJjdlG37JHImZlaBiAUAsH2O3WxsQZ+h7hxhnrOlhdegLgHOSSIEcCIO/Dxv90uhA/2uc5H5VYivbMwuhiSEIB4d0g6SQtRaVp9iZ2TbWvmN4yG0BrT3C1vrmjKFHQJ+E/W+ZXVePZSzm/kLogNpIlhlkGPNBz43rz1w0BDa0RN90lNtHlqh8eHLiWWWmq+dJulP5++IDPh9K2IgLcrLZCrAbfwFnycENrGOLNtkinNLHkhrt4r6ptpUrxieU2SPFhhHK5i1imQf+nPThSnHXeIej0U7MWe4PpdYFkPSQbfxPXESJKmmSxbhaPvft/BsT2ehdiNv9aaEtEAuxXZeRYgoIgTbp2nbpQAUTBFOda2uTp6owCu6mN+jABd4+132uXgoxWPrhyi231NqY7Uz9/aKSwqSO91kE4hmel23i3Uick/YqDgD9RqYDlWsYqPR2q1Gh2jbT/AZbGywV88pQwyqljIvwfy8rcUd+0X9iG0lx1QpuPDllFvD3zeLOCcVRQ/87Z8j0eE7LMddGitlpSUpNxOZgV/T8S//MQWgU+23cL8O3d5On8X0GH2LdYfzU4HC1cSe/bfSYjay5xzb7rB64PBtKM2h5Y+FNcoYAAA" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_comparison_20250906-202414.png</span><span class="meta size">279.5 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_comparison_20250907-021154.png"><a href="task3_comparison_20250907-021154.png" title="task3_comparison_20250907-021154.png — 279.8 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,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" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_comparison_20250907-021154.png</span><span class="meta size">279.8 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+<li class="item file" data-name="task3_comparison_20250907-115218.png"><a href="task3_comparison_20250907-115218.png" title="task3_comparison_20250907-115218.png — 291.5 kB — 28 Nov 2026  02:44"><span class="icon thumb" style="--type:var(--c-pink)"><svg class="svg-icon" viewBox="0 0 52 64" aria-hidden="true"><path fill="var(--page)" stroke="var(--edge)" d="M4.5 6.5a4 4 0 0 1 4-4h22l17 17v38a4 4 0 0 1-4 4h-35a4 4 0 0 1-4-4z"/><path fill="var(--page-fold)" d="M30.5 2.5l17 17H34.5a4 4 0 0 1-4-4z"/><rect x="4.5" y="38" width="43" height="15" rx="1.5" fill="var(--type)"/></svg><span class="ext">PNG</span><img src="data:image/webp;base64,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" alt="" width="128" height="128" decoding="async" onerror="this.remove()"></span><span class="label">task3_comparison_20250907-115218.png</span><span class="meta size">291.5 kB</span><span class="meta date">28 Nov 2026  02:44</span></a></li>
+</ul>
+<div class="placeholder" id="no-match" hidden><svg class="svg-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.2 3.2"/></svg><strong>No results found</strong><span>Try a different search.</span></div>
+</main>
+</div>
+<footer class="statusbar"><span id="status-left">0 folders, 33 files</span><span class="hint">Type to search <kbd>/</kbd></span><span>28 Nov 2026  02:44</span></footer>
+</div>
+<script>
+(function () {
+  var content = document.getElementById('content');
+  if (!content) return;
+  var items = Array.prototype.slice.call(document.querySelectorAll('.item'));
+  var bar = document.getElementById('searchbar');
+  var box = document.getElementById('filter');
+  var searchBtn = document.getElementById('search-btn');
+  var noMatch = document.getElementById('no-match');
+  var status = document.getElementById('status-left');
+  var baseStatus = status ? status.textContent : '';
+
+  var viewButtons = Array.prototype.slice.call(document.querySelectorAll('[data-set-view]'));
+  function setView(view, remember) {
+    content.setAttribute('data-view', view);
+    viewButtons.forEach(function (b) {
+      var on = b.getAttribute('data-set-view') === view;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (remember) { try { localStorage.setItem('index-view', view); } catch (e) {} }
+  }
+  viewButtons.forEach(function (b) {
+    b.addEventListener('click', function () { setView(b.getAttribute('data-set-view'), true); });
+  });
+  try {
+    var saved = localStorage.getItem('index-view');
+    if (saved === 'grid' || saved === 'list') setView(saved, false);
+  } catch (e) {}
+
+  var win = document.querySelector('.window');
+  var sidebarBtn = document.getElementById('sidebar-btn');
+  function setSidebar(shown, remember) {
+    win.classList.toggle('no-sidebar', !shown);
+    if (sidebarBtn) sidebarBtn.setAttribute('aria-pressed', shown ? 'true' : 'false');
+    if (remember) { try { localStorage.setItem('index-sidebar', shown ? 'on' : 'off'); } catch (e) {} }
+  }
+  function toggleSidebar() { setSidebar(win.classList.contains('no-sidebar'), true); }
+  if (sidebarBtn) sidebarBtn.addEventListener('click', toggleSidebar);
+  try { if (localStorage.getItem('index-sidebar') === 'off') setSidebar(false, false); } catch (e) {}
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'F9') { e.preventDefault(); toggleSidebar(); }
+  });
+
+  if (!box) return;
+
+  function filter() {
+    var q = box.value.trim().toLowerCase();
+    var shown = 0;
+    items.forEach(function (item) {
+      var match = !q || item.getAttribute('data-name').indexOf(q) !== -1;
+      item.hidden = !match;
+      if (match) shown++;
+    });
+    if (noMatch) noMatch.hidden = shown > 0;
+    if (status) status.textContent = q ? shown + ' of ' + items.length + ' items' : baseStatus;
+  }
+
+  function openSearch(seed) {
+    bar.hidden = false;
+    searchBtn.classList.add('active');
+    searchBtn.setAttribute('aria-expanded', 'true');
+    if (seed) box.value = seed;
+    box.focus();
+    if (seed) filter();
+  }
+
+  function closeSearch() {
+    bar.hidden = true;
+    searchBtn.classList.remove('active');
+    searchBtn.setAttribute('aria-expanded', 'false');
+    box.value = '';
+    filter();
+  }
+
+  box.addEventListener('input', filter);
+  searchBtn.addEventListener('click', function () {
+    if (bar.hidden) { openSearch(); } else { closeSearch(); searchBtn.focus(); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (!bar.hidden) { closeSearch(); searchBtn.focus(); }
+      return;
+    }
+    if (e.target === box) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); openSearch(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '/') { e.preventDefault(); openSearch(); return; }
+    // type-ahead: any printable key starts a search, like a real file manager
+    if (e.key.length === 1 && /\S/.test(e.key)) { e.preventDefault(); openSearch(e.key); }
+  });
+})();
+</script>
+</body>
+</html>

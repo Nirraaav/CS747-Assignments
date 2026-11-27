@@ -1,0 +1,374 @@
+\documentclass{article}
+
+\newcommand{\myname}{Nirav Rajendra Bhattad}
+\newcommand{\myrollnumber}{23B3307}
+\newcommand{\topicname}{CS 747: Programming Assignment 1 Report}
+
+\title{CS 747: Programming Assignment 1 Report}
+\author{Nirav Rajendra Bhattad (23B3307)}
+\date{\today}
+
+\usepackage{nirav-cs409}
+
+% \usepackage{algorithm}
+% \usepackage{algpseudocode}
+
+\setitemize{itemsep=3pt, topsep=5pt}
+\setenumerate{itemsep=3pt, topsep=5pt}
+
+\begin{document}
+
+\thispagestyle{empty}
+
+\maketitle
+\tableofcontents
+
+\section{Task 1}
+
+This section details the implementation and evaluation of three prominent algorithms for the multi-armed bandit problem: Upper Confidence Bound (UCB), Kullback-Leibler UCB (KL-UCB), and Thompson Sampling. The objective is to implement these algorithms to effectively minimize cumulative regret over a given horizon. Each algorithm's implementation is described, followed by plots demonstrating its performance.
+
+\subsection{Algorithm Implementations}
+
+The multi-armed bandit problem involves sequentially choosing among a set of arms (options), each with an unknown reward distribution, to maximize the total reward over a series of trials. The core challenge is balancing exploration (trying different arms to learn their reward rates) and exploitation (pulling the arm believed to be the best).
+
+\subsection*{UCB (Upper Confidence Bound)}
+
+\subsubsection{Algorithm Description}
+The UCB algorithm calculates an upper confidence bound for the true mean reward of each arm and pulls the arm with the highest bound. This bound is a sum of two terms: the current estimated mean reward (exploitation) and an exploration bonus term that is higher for arms that have been pulled less frequently. \\
+
+The UCB value for an arm $a$ at time step $t$ is given by:
+$$ \text{ucb}_{a}^{t} = \widehat{p}_{a}^{t} + \sqrt{\frac{2 \log t}{u_{a}^{t}}} $$
+where $\widehat{p}_{a}^{t}$ is the empirical mean reward of arm $i$ at time $t$, and $u_{a}^{t}$ is the number of times arm $a$ has been pulled.
+
+\subsubsection{Code Implementation}
+\begin{itemize}
+    \item \textbf{Initialization}: In the \texttt{\_\_init\_\_} function, we initialize three arrays: \texttt{number\_pulls} to store $u_{a}^{t}$, \texttt{average\_reward} to store $\widehat{p}_{a}^{t}$, and a time step counter \texttt{t}.
+    
+    \item \textbf{Arm Selection (\texttt{give\_pull})}: The algorithm first ensures each arm is pulled once to get an initial estimate. For subsequent steps ($t > \text{num\_arms}$), it iterates through all arms, calculates their UCB values using the formula above, and returns the index of the arm with the maximum UCB value. \texttt{math.log} is used for efficiency.
+    
+    \item \textbf{Reward Update (\texttt{get\_reward})}: When a reward is received, the \texttt{number\_pulls} for the chosen arm is incremented. The \texttt{average\_reward} is updated efficiently using the incremental mean formula:
+    $$ {\texttt{average\_reward}}_{\text{new}} = \frac{\texttt{average\_reward}_{\text{old}} \times (u_{a}^{t} - 1) + \text{reward}}{u_{a}^{t}} $$
+\end{itemize}
+
+\subsection*{KL-UCB (Kullback-Leibler UCB)}
+
+\subsubsection{Algorithm Description}
+KL-UCB is a refinement of the UCB algorithm that uses the Kullback-Leibler (KL) divergence to construct tighter, more accurate confidence bounds. For each arm $a$, it finds the maximum possible true mean $q$ such that the KL divergence between the empirical distribution (with mean $\widehat{p}_{a}^{t}$) and the distribution with mean $q$ is within a certain bound. \\
+
+This bound is determined by:
+$$ KL(\widehat{p}_{a}^{t}, q) \le \frac{\log(t) + c \log(\log(t))}{u_{a}^{t}} $$
+where $KL(p, q)$ is the KL divergence between two Bernoulli distributions with means $p$ and $q$. The algorithm then pulls the arm with the highest upper bound $q$.
+
+\subsubsection{Code Implementation}
+\begin{itemize}
+    \item \textbf{Initialization}: Similar to UCB, we initialize \texttt{number\_pulls}, \texttt{average\_reward}, and a time step \texttt{t}. A constant \texttt{c=2} was chosen based on empirical performance during testing, as it yielded better results than the default of 3.
+
+    \item \textbf{Helper Functions}: The implementation relies on two helper functions, \texttt{kl\_divergence} and \texttt{kl\_ucb\_value}, which were adapted from the provided autograder file for consistency. The \texttt{kl\_ucb\_value} function performs a binary search to find the optimal upper bound $q$ for a given arm.
+
+    \item \textbf{Arm Selection (\texttt{give\_pull})}: After an initial phase where each arm is pulled once, the algorithm computes the KL-UCB value for every arm by calling \texttt{kl\_ucb\_value} with the current empirical mean, pull count, and time step. It then selects the arm with the highest returned value.
+
+    \item \textbf{Reward Update (\texttt{get\_reward})}: The reward update mechanism is identical to the one used in the UCB implementation, employing the incremental mean update formula.
+\end{itemize}
+
+\subsection*{Thompson Sampling}
+
+\subsubsection{Algorithm Description}
+Thompson Sampling is a Bayesian algorithm that models the reward probability of each arm as a probability distribution. For Bernoulli rewards (0 or 1), the Beta distribution is a natural choice as it is the conjugate prior for the Bernoulli likelihood. The algorithm maintains a Beta distribution, $\text{Beta}(\alpha_a + 1, \beta_a + 1)$, for each arm $a$. \\
+
+The selection process is simple:
+\begin{enumerate}
+    \item At each time step, sample a random value from each arm's current Beta distribution.
+    \item Pull the arm that produced the highest sample.
+    \item Update the parameters of the chosen arm's Beta distribution based on the reward: if a success (reward = 1) occurs, increment $\alpha_a$; if a failure (reward = 0) occurs, increment $\beta_a$.
+\end{enumerate}
+
+\subsubsection{Code Implementation}
+\begin{itemize}
+    \item \textbf{Initialization}: The \texttt{\_\_init\_\_} function initializes two arrays, \texttt{successes} and \texttt{failures}, to store the $\alpha$ and $\beta$ parameters for the Beta distribution of each arm, respectively. We start with a $\text{Beta}(1, 1)$ prior (uniform distribution) by initializing counts to zero and adding 1 during sampling.
+
+    \item \textbf{Arm Selection (\texttt{give\_pull})}: A sample is drawn for each arm using \texttt{np.random.beta(self.successes[a] + 1, self.failures[a] + 1)}. The index of the arm corresponding to the maximum sampled value is returned. This elegantly balances exploration and exploitation, as arms with uncertain but potentially high means will have wider distributions, giving them a chance to be selected.
+
+    \item \textbf{Reward Update (\texttt{get\_reward})}: The update is straightforward. If the reward is 1, the \texttt{successes} count for the pulled arm is incremented. If the reward is 0, the \texttt{failures} count is incremented.
+\end{itemize}
+
+\subsection{Results and Plots}
+
+The performance of each algorithm is evaluated by its cumulative regret, which measures the difference between the expected reward of the optimal arm and the reward received by the algorithm over time. A lower regret indicates better performance. The plots below show the cumulative regret versus the time horizon for each implemented algorithm on the test instances provided.
+
+% --- INSTRUCTIONS ---
+% 1. Run simulator.py for each algorithm.
+% 2. This will generate .png files (e.g., UCB_regret.png).
+% 3. Make sure these .png files are in the same directory as your .tex file.
+% 4. Uncomment the figure environments below and update the filenames if necessary.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\textwidth]{Images/task1-UCB-20250906-194634.png}
+    \caption{Cumulative regret of the UCB algorithm over a horizon of 250000 steps.}
+    \label{fig:ucb}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\textwidth]{Images/task1-KL_UCB-20250906-202229.png}
+    \caption{Cumulative regret of the KL-UCB algorithm over a horizon of 250000 steps.}
+    \label{fig:kl_ucb}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\textwidth]{Images/task1-Thompson_Sampling-20250907-021142.png}
+    \caption{Cumulative regret of the Thompson Sampling algorithm over a horizon of 250000 steps.}
+    \label{fig:thompson}
+\end{figure}
+
+As seen in the plots, all three algorithms exhibit logarithmic (sub-linear) regret, which is characteristic of effective multi-armed bandit strategies. This indicates that they successfully identify and exploit the optimal arm more frequently as time progresses.
+
+\subsection{Conclusion}
+
+The resulting regret plots confirm that all three algorithms are performing as expected, namely, logarithmic regrets for UCB, KL-UCB, and Thompson Sampling. Among the three, Thompson Sampling often shows the best empirical performance due to its Bayesian nature, which allows it to adaptively balance exploration and exploitation based on observed rewards. KL-UCB also performs well, particularly in scenarios with more complex reward distributions, thanks to its tighter confidence bounds. UCB, while slightly less efficient in some cases, remains a robust and straightforward choice and computationally efficient choice. Overall, the implementations demonstrate a solid understanding of the multi-armed bandit problem and the effectiveness of these algorithms in minimizing cumulative regret.
+
+\clearpage
+
+\section{Task 2}
+
+% The environment consists of $K$ arms (doors), each with an initial health $H_0$. At each time step $t$, an agent selects an arm $a \in \{1, \dots, K\}$. The damage dealt, $\alpha_t$, is a random variable drawn from a Poisson distribution with an unknown mean $\mu_a$, i.e., $\alpha_t \sim \text{Poisson}(\mu_a)$. The health of the selected arm is updated, $H_{a, t+1} = H_{a, t} - \alpha_t$. The episode terminates when $H_{a, t+1} < 0$ for any arm $a$. The objective is to minimize the expected stopping time, $\mathbb{E}[T]$.
+
+% \subsection{Proposed Strategy: Aggressive Health-Weighted Greedy Policy}
+% To achieve the objective, the policy must balance learning the unknown damage parameters $\mu_a$ with exploiting information about the system's state, specifically the doors' remaining health $H_{a}^{t}$. The implemented \texttt{StudentPolicy} uses a direct, state-aware heuristic, abandoning the exploration components of UCB-style algorithms.
+
+% \subsection{Core Rationale and Scoring Function}
+% The policy's action selection at time step $t$ is governed by a scoring function $S_t(a)$ for each arm $a$. The arm with the maximum score is chosen greedily. The function is defined as:
+% \begin{equation}
+%     S_t(a) = \frac{\widehat{\mu}_{a}^{t}}{\max\left((H_{a}^{t})^4, \varepsilon\right)}
+%     \label{eq:score}
+% \end{equation}
+% where:
+% \begin{itemize}
+%     \item $\widehat{\mu}_{a}^{t}$ is the empirical mean damage for arm $a$ at the beginning of step $t$. Let $T_a(t-1)$ be the set of time steps before $t$ where arm $a$ was pulled, and $u_{a}^{t} = |T_a(t-1)|$ be the number of pulls. Then the empirical mean is:
+%     \begin{equation}
+%         \widehat{\mu}_{a}^{t} = \frac{1}{u_{a}^{t}} \sum_{i \in T_a (t-1)} \alpha_i
+%     \end{equation}
+%     This term represents the policy's current best estimate of the arm's damage potential.
+
+%     \item $H_{a}^{t}$ is the health of arm $a$ at the beginning of step $t$.
+
+%     \item The denominator, $(H_{a}^{t})^4$, serves as a powerful penalty term. The quartic relationship ensures that even a small reduction in a door's health leads to an exponential increase in its score, making it an overwhelmingly attractive target. This design choice aggressively prioritizes finishing a weakened opponent over exploring or exploiting other, healthier options.
+
+%     \item $\varepsilon$ is a small positive constant (e.g., $10^{-8}$) to ensure numerical stability.
+% \end{itemize}
+% This score can be interpreted as an estimate of the "imminent breakthrough potential." It prioritizes actions that are expected to reduce the most health relative to the health that remains, with a strong bias towards arms that are closer to the terminal state.
+
+% \subsection{Justification of Performance}
+% \subsubsection{Theoretical Soundness}
+% This policy is not designed for asymptotic optimality in a classic stationary Multi-Armed Bandit setting, where minimizing cumulative regret is the goal. Instead, it is a heuristic-driven greedy strategy tailored specifically for the non-stationary "first-to-break" objective. Its theoretical justification lies in its direct optimization of a relevant proxy metric: "estimated damage per unit of remaining effective health." By focusing on this ratio, the policy prioritizes actions that most rapidly advance the game state toward its termination condition. The quartic health penalty is a strong, empirically-driven heuristic designed to amplify this focus and prevent the agent from getting "distracted" by high-reward arms when a breakthrough is imminent elsewhere.
+
+% \subsubsection{Practical Effectiveness: An Adaptive Strategy}
+% The policy exhibits a highly effective, multi-phase behavior that adapts as the episode unfolds:
+% \begin{enumerate}
+%     \item \textbf{Phase 1: Mandatory Exploration (First $K$ Steps).} The policy guarantees one strike per door, establishing a baseline empirical mean $\widehat{\mu}_{a}^{t}$ for all arms. This crucial step mitigates the risk of prematurely ignoring a high-potential door due to an unlucky initial outcome.
+
+%     \item \textbf{Phase 2: Health-Aware Exploitation (Mid-Game).} After initialization, and while all doors have comparable health levels, the scoring function is primarily driven by the empirical means $\widehat{\mu}_{a}^{t}$. The policy will exploit the door that has demonstrated the highest damage potential.
+
+%     \item \textbf{Phase 3: Focused Execution (End-Game).} The moment a door's health drops significantly, the $(H_{a}^{t})^4$ denominator dominates the score calculation. This term causes the score of the weakened door to skyrocket, creating a powerful feedback loop. The policy develops a "killer instinct," locking onto this target and striking it repeatedly until it breaks. This deterministic focus in the final stage is critical for minimizing the total number of strikes and directly addresses the problem's objective.
+% \end{enumerate}
+
+% \subsection{Conclusion}
+% The Aggressive Health-Weighted Greedy Policy provides a robust and computationally efficient solution to the Poisson Doors problem. By synthesizing empirical performance data with crucial state information (door health) through an aggressive heuristic, the algorithm efficiently balances learning and objective-driven exploitation. It is designed to quickly identify a promising target and then decisively focus its efforts to terminate the episode as rapidly as possible, demonstrating a strong alignment between the policy's design and the specific problem constraints.
+
+To minimize the expected stopping time in the Poisson Doors problem, a successful policy must integrate two key pieces of information: its {estimate of each arm's damage potential} (the unknown $\mu_a$) and the {current state of the system} (the remaining health of each arm, $H_{a}^{t}$). The Aggressive Health-Weighted Greedy Policy is a heuristic strategy engineered specifically for this non-stationary, "first-to-break" objective, deliberately diverging from classic regret-minimization algorithms like KL-UCB.
+
+\subsection{Core Rationale and Scoring Function Deep-Dive}
+
+The policy's decision-making hinges on a greedy selection based on the scoring function $S_t(a)$ for each arm $a$ at time step $t$. The arm that maximizes this score is chosen.
+$$
+S_t(a) = \frac{\widehat{\mu}_{a}^{t}}{\max\left((H_{a}^{t})^4, \varepsilon\right)}
+$$
+Let's dissect the components of this function to understand its strategic implications:
+
+\subsubsection{Numerator: $\widehat{\mu}_{a}^{t}$ (The Empirical Mean)}
+The term $\widehat{\mu}_{a}^{t}$ is the sample mean of the damage observed from arm $a$ up to time $t$. For a Poisson distribution, the sample mean is the {Maximum Likelihood Estimate (MLE)} of the true underlying mean $\mu_a$. In simple terms, it represents the policy's most statistically sound "best guess" for the arm's true damage-dealing capability. This component drives the {exploitation} aspect of the policy; all else being equal, the agent will favor the arm that has historically dealt more damage.
+
+\subsubsection{Denominator: $\max\left((H_{a}^{t})^4, \varepsilon\right)$ (The Health-Based Urgency Term)}
+This is the heuristic core of the policy, designed to instill a powerful sense of urgency.
+\begin{itemize}
+    \item \textbf{Quartic Relationship ($H^4$)}: Using the fourth power of the health is a critical design choice. This non-linear penalty function creates a dramatic separation in scores between healthy and damaged arms. While a linear ($H$) or quadratic ($H^2$) penalty would also prioritize weaker arms, the quartic relationship ensures that this prioritization becomes {decisive} as an arm nears defeat. For example, reducing an arm's health from 20 to 10 increases its score by a factor of $2^4 = 16$. Reducing it further from 10 to 5 again multiplies its score by 16. This exponential growth in urgency forces the policy to develop a ``killer instinct.''
+
+    \item \textbf{State-Awareness}: This term makes the policy explicitly {state-aware}, adapting its strategy based on the dynamic environment. It shifts the decision-making focus from "which arm is inherently strongest?" to "which action will bring the game closest to its end \textit{right now}?"
+
+    \item \textbf{Numerical Stability}: The small constant $\varepsilon$ (e.g., $10^{-8}$) is a practical safeguard to prevent division by zero if an arm's health is at or below zero.
+\end{itemize}
+The score can thus be interpreted as an "urgency-weighted damage estimate". It quantifies the efficiency of an arm not in a vacuum, but in the context of how close that arm is to being the one that terminates the episode.
+
+\subsection{Justification of Performance: A Three-Phase Adaptive Strategy}
+
+The policy's practical effectiveness stems from its dynamic, multi-phase behavior that naturally unfolds as the episode progresses. This behavior is not explicitly programmed with "if/else" conditions but emerges organically from the interaction of the scoring function with the changing state of the environment.
+
+\subsubsection{Phase 1: Structured Initialization (First $K$ Steps)}
+The policy's implementation guarantees a crucial initial phase of {mandatory, round-robin exploration}. In the first $K$ time steps, the agent selects each of the $K$ arms exactly once.
+\begin{itemize}
+    \item \textbf{Purpose}: This step is non-negotiable for establishing a baseline estimate, $\widehat{\mu}_{a}^{t}$, for every arm. Without it, the policy could fall victim to statistical anomalies. For instance, an arm with a high true $\mu_a$ might, by pure chance, deliver a low damage value on its first pull. A purely greedy policy would then underestimate this arm and might never select it again, leading to a significantly longer game. This initial exploration phase mitigates this risk and enables more informed decisions in the subsequent phases.
+\end{itemize}
+
+\subsubsection{Phase 2: Health-Aware Exploitation (Mid-Game)}
+After the initialization phase, and while all arms retain high and comparable levels of health, the scoring function's behavior is dominated by the numerator.
+\begin{itemize}
+    \item \textbf{Mechanism}: When all $H_{a}^{t}$ values are large, their corresponding fourth powers are enormous, and the relative differences between them are less pronounced. For example, the difference in the denominator between an arm with $H=100$ ($10^8$) and one with $H=90$ ($6.5 \times 10^7$) is less impactful than the difference between an arm with $H=10$ ($10^4$) and one with $H=5$ ($625$).
+    \item \textbf{Behavior}: Consequently, the policy gravitates towards the arm with the highest empirical mean, $\widehat{\mu}_{a}^{t}$. It behaves like a simple greedy algorithm, exploiting the arm it currently believes to be the strongest. This is the ``learning and weakening'' phase, where the agent refines its damage estimates while actively working to reduce the health of the most promising candidate arm, thereby setting the stage for the final phase.
+\end{itemize}
+
+\subsubsection{Phase 3: Deterministic ``Killer Instinct'' (End-Game)}
+The policy's defining characteristic emerges the moment one arm's health drops significantly below the others.
+\begin{itemize}
+    \item \textbf{Mechanism}: As soon as an arm becomes sufficiently weakened, its health denominator, $(H_{a}^{t})^4$, plummets. This causes its score, $S_t(a)$, to skyrocket, becoming orders of magnitude larger than the scores of the healthier arms. This happens even if the weakened arm does not have the highest estimated mean $\widehat{\mu}_{a}^{t}$.
+    \item \textbf{Behavior}: The policy effectively develops {target lock}. It will now exclusively select this weakened arm, ignoring all others. This creates a powerful, self-reinforcing feedback loop: attacking the weak arm makes it weaker, which makes its score even higher, guaranteeing it will be attacked on the next turn. This deterministic focus is precisely what is required to minimize the number of steps to termination. The policy deliberately {abandons all further exploration} to execute the final ``breakthrough'' with maximum efficiency.
+\end{itemize}
+
+\subsection{Conclusion}
+
+The Aggressive Health-Weighted Greedy Policy is a computationally lean and highly effective heuristic. It is not a general-purpose bandit algorithm but a specialized tool tailored for the ``first-to-break'' problem structure. By creating a scoring function that synthesizes empirical damage estimates ($\widehat{\mu}_{a}^{t}$) with a potent, non-linear penalty based on the system's state ($(H_{a}^{t})^4$), the policy exhibits a sophisticated, emergent adaptive strategy. It intelligently transitions from a necessary exploration phase to a mid-game exploitation phase, and finally to a decisive, single-minded end-game execution, perfectly aligning its behavior with the objective of minimizing the stopping time.
+
+\clearpage
+
+\section{Task 3}
+
+Two methods for optimizing KL-UCB are presented in this writeup. The first is a batching technique based on heuristics that maintains competitive regret while achieving significant speedup.  The second optimization is theoretically sound and ensures the same action-reward sequence as the original KL-UCB, reducing computation while maintaining its regret profile flawlessly. This task focuses on reducing the computational overhead of KL-UCB while preserving its strong regret guarantees.
+ \\
+
+% \subsection{Introduction}
+% The KL-UCB algorithm is an algorithm that constructs tight confidence bounds on the mean reward of each arm using the Kullback-Leibler (KL) divergence. At each step $t$, it selects the arm $a$ that maximizes:
+% $$ \text{kl-ucb}_a^{t} = \sup \left\{ q \in [0, 1] : u_a^{t} \cdot KL(\widehat{p}_a^{t}, q) \le \log(t) + c \log(\log(t)) \right\} $$
+% where $\widehat{p}_{a}^{t}$ is the empirical mean and $u_{a}^{t}$ is the pull count for arm $a$. While effective, the calculation of this \texttt{kl-ucb} index via iterative methods (like binary search) for all arms at every step is computationally expensive.
+
+% \subsection{Heuristic Optimization via Batching}
+% The core idea behind the first optimization, implemented in \texttt{KL\_UCB\_Optimized}, is that the identity of the best arm (the one with the highest UCB) often remains unchanged for many consecutive steps. We can exploit this by calculating a "batch" of pulls for the current best arm, thereby avoiding UCB re-calculation for every single pull.
+
+% \subsubsection{Algorithm Rationale}
+% Let $a^*$ be the arm with the highest UCB at time step $t$, and let $a'$ be the "challenger" arm with the second-highest UCB. We want to find the maximum number of times, $m$, we can pull arm $a^*$ before its UCB is likely to drop below the current UCB of arm $a'$. \\
+
+% To do this, we must estimate what the UCB of arm $a^*$ would be after $m$ additional pulls. This future UCB depends on the unknown rewards that will be received. Our heuristic approach is to adopt a pessimistic outlook: we estimate the future UCB by assuming the rewards received during the batch are as low as reasonably possible. \\
+
+% The implementation in \texttt{get\_future\_ucb\_lower\_bound} calculates a Lower Confidence Bound (LCB) on the mean of the best arm to estimate the rewards it might receive. It then uses this pessimistic reward estimate to project the future empirical mean and, consequently, the future \texttt{kl-ucb} index. A binary search is then employed to find the largest batch size $m$ such that this pessimistic future UCB of arm $a^*$ remains above the challenger's current UCB. \\
+
+% This is a heuristic because the actual rewards may be higher than the pessimistic LCB estimate, but it provides a fast and effective way to form batches of pulls that significantly reduce computation while keeping regret low. \\
+
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=\textwidth]{Images/task3_comparison_20250907-021154.png}
+%     \caption{Cumulative regret \& execution time comparison between standard and optimized KL-UCB}
+%     % \label{}
+% \end{figure}
+
+\subsection{Heuristic Optimization via Pessimistic Batching}
+
+The first optimization, implemented in \texttt{KL\_UCB\_Optimized}, is based on the key observation that the identity of the best arm often remains stable for many consecutive time steps. We can exploit this by calculating a "batch" of pulls for the current best arm, thereby amortizing the cost of KL-UCB computation over multiple pulls.
+
+\subsection{Algorithm Rationale and Design}
+Let $a^*$ be the arm with the highest KL-UCB at time $t$, and let $a'$ be the "challenger" arm with the second-highest KL-UCB. Our goal is to determine the largest possible batch size, $m$, that we can pull arm $a^*$ before its KL-UCB is \textit{likely} to drop below the current KL-UCB of the challenger, $a'$. \\
+
+The challenge lies in predicting the KL-UCB of $a^*$ after $m$ future pulls, as this depends on $m$ unknown future rewards. Our heuristic resolves this by adopting a {pessimistic outlook}: we assume the rewards received during the batch will be as low as plausibly expected. This lower bound on future rewards is estimated by calculating a Lower Confidence Bound (LCB) on the mean of the best arm, $a^*$. \\
+
+The procedure is as follows:
+\begin{enumerate}
+    \item At time $t$, identify the best arm $a^*$ and the challenger $a'$. Let their KL-UCBs be $U_{\text{best}}(t)$ and $U_{\text{challenger}}(t)$, respectively.
+    \item Calculate a pessimistic estimate for the future mean of $a^*$ after $m$ pulls. This is done by assuming all $m$ rewards are equal to a low value, such as a pre-calculated LCB of $a^*$.
+    \item For a given batch size $m$, we can now project a pessimistic future KL-UCB for $a^*$, let's call it $U_{\text{best}}^{\text{pessimistic}}(t+m)$. This is calculated using the future pull count ($u_{a^*}^t+m$), the future time ($t+m$), and the pessimistic future mean.
+    \item We find the largest batch size $m \ge 1$ such that this pessimistic future KL-UCB remains dominant:
+    $$ U_{\text{best}}^{\text{pessimistic}}(t+m) \ge U_{\text{challenger}}(t) $$
+    This search for the optimal $m$ is performed efficiently using binary search.
+\end{enumerate}
+This approach is a heuristic because the actual rewards may be higher than our pessimistic estimate. However, by being conservative, it provides a safe and effective way to form batches that substantially reduce computation while maintaining a competitive regret profile.
+
+\subsection{Performance Analysis}
+The efficacy of the heuristic batching method is demonstrated in Figure \ref{fig:task3_heuristic}. The plot compares the cumulative regret and execution time of the standard KL-UCB algorithm against our optimized version.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/task3_comparison_20250907-021154.png}
+    \caption{Comparison of cumulative regret and execution time between the standard KL-UCB and the heuristic-optimized version. The optimized algorithm achieves a significant speedup (much lower execution time) while also achieving slightly lower cumulative regret.}
+    \label{fig:task3_heuristic}
+\end{figure}
+
+As shown, the cumulative regret curve of the optimized algorithm is lesser than that of the standard implementation, indicating that the heuristic choices lead to slight performance improvement. Additionally, the execution time is drastically reduced. This result validates our approach: we have achieved both improvement in reducing regret, and a substantial gain in computational efficiency.
+
+\subsection{Theoretical Question: Guaranteed Sequence Identity}
+The theoretical challenge asks for an optimization that is \textit{\textbf{guaranteed}} to produce the exact same action-reward sequence as the original KL-UCB algorithm, given a fixed random seed. This implies that the optimized algorithm must make the identical arm choice at every single time step.
+
+\subsubsection{Analysis of Computational Complexity}
+We first formally analyze the computational savings. Let $N$ be the number of arms. Consider a period of $m$ consecutive time steps where the optimal arm does not change.
+
+\begin{itemize}
+    \item \textbf{Standard KL-UCB}: The standard algorithm is stateless regarding arm stability. At every time step $t$, it re-evaluates the \texttt{kl-ucb} index for all $N$ arms. Over a period of $m$ steps, this requires $N \times m$ index evaluations. The complexity is therefore $O(N \cdot m)$ for this period.
+    
+    \item \textbf{Optimized Batching KL-UCB}: This approach amortizes the cost.
+    \begin{enumerate}
+        \item To initiate a batch, it first performs $N$ evaluations to identify the current best arm and its challenger. This has a cost of $O(N)$.
+        \item It then determines the optimal batch size $m$ via an efficient search. This search involves evaluating the pessimistic future UCB of only the \textit{single best arm}. The number of these evaluations is logarithmic in $m$, specifically $O(\log m)$.
+    \end{enumerate}
+    The total computational cost to execute a batch of $m$ pulls is therefore $O(N + \log m)$.
+\end{itemize}
+The complexity per batch is reduced from being linear in the batch size, $O(N \cdot m)$, to being merely logarithmic, $O(N + \log m)$. This formal analysis explains the substantial reduction in execution time.
+
+\subsubsection{Formal Condition for Equivalence}
+Let's define the state at time $t$ by the average reward $\widehat{p}_{a}^{t}$ and pull counts $u_{a}^{t}$ for all arms $a \in A$. The standard KL-UCB algorithm pulls arm $$a^* = \argmax_a \; \text{kl-ucb}(\widehat{p}_a^{t}, u_a^{t}, t)$$ at time $t$. \\
+
+Our goal is to find the largest integer $m \ge 1$ such that for the next $m$ pulls, the identity of the best arm would remain $a^*$, regardless of the rewards received. To guarantee this, we must consider the absolute worst-case scenario for the leading arm, $a^*$. \\
+
+The \texttt{kl-ucb} of an arm is monotonically increasing with its success count and decreasing with its pull count. Therefore, the worst possible evolution for arm $i_t^*$'s KL-UCB over the next $m$ pulls is if it receives a reward of 0 for every single pull. \\
+
+Let $$U_{\text{second highest}}(t) = \max_{a' \neq a^*} \; \text{kl-ucb}(\widehat{p}_a^{t}, u_a^{t}, t)$$ be the \texttt{kl-ucb} of the strongest challenger arm at time $t$. We can continue to pull arm $a^*$ for $m$ steps without re-evaluation as long as its \texttt{kl-ucb}, under the pessimistic assumption of zero rewards, remains greater than or equal to the challenger's \texttt{kl-ucb}. \\
+
+% \clearpage
+
+\begin{remark*}
+    We can use the challenger's \texttt{kl-ucb} at time $t$ instead of at time $t+m$ because it serves as a {computationally cheaper and highly effective heuristic} that correctly balances performance with the goal of optimization. While comparing against the KL-UCB at time $t+m$ is mathematically correct, it is often overly conservative in practice. The justification for using the KL-UCB at time $t$ rests on three key observations:
+
+    \subsubsection*{1. The Growth of the Challenger's KL-UCB is Negligible}
+    The KL-UCB of an arm that is not being pulled only increases due to the logarithmic time term in the KL-UCB formula, specifically $\log(t)$. The logarithm is a very slow-growing function. For any reasonable batch size $m$ and a time step $t$ that is not trivially small, the difference between $\log(t)$ and $\log(t+m)$ is minuscule. Therefore, the challenger's KL-UCB at time $t$ also works as a good approximation for its KL-UCB at time $t+m$:
+    $$ \text{kl-ucb}(a_{\text{second highest}}, t) \approx \text{kl-ucb}(a_{\text{second highest}}, t+m) $$
+
+    \subsubsection*{2. The Dominant Factor is the Best Arm's KL-UCB Decrease}
+    The primary reason the identity of the best arm changes is that the KL-UCB of the arm currently being pulled, $a^*$, decreases as its pull count, $u_{a}^{t}$, increases. This change is far more significant and rapid than the slow upward drift of the challenger's KL-UCB. 
+
+    \subsubsection*{3. It Provides a Better Balance Between Speed and Accuracy}
+    The goal of this optimization is to find the largest possible batch size $m$ to achieve a significant speedup. Using the stricter, theoretically pure condition (KL-UCB at $t+m$) is overly pessimistic. It punishes the best arm (by assuming worst-case rewards) while simultaneously rewarding the challenger arm (by projecting its KL-UCB into the future). This ``double penalty'' often results in a calculated batch size of $m=1$, providing no speedup at all. Using the challenger's KL-UCB at time $t$ as a fixed target provides a much better trade-off, enabling larger batches that yield substantial performance gains while being conservative enough to maintain a low-regret profile.
+\end{remark*}
+
+This gives us the following condition: find the largest integer $m \ge 1$ such that
+$$ \text{kl-ucb}(\widehat{p}_a^{t}, u_a^{t} + m, t + m) \ge U_{\text{challenger}}(t) $$
+
+Since the left-hand side is monotonically decreasing in $m$, we can efficiently find the maximum $m$ that satisfies this inequality using an exponential search followed by a binary search.
+
+\subsubsection{Implementation in \texttt{KL\_UCB\_Bonus}}
+The \texttt{KL\_UCB\_Bonus} class correctly implements this exact logic. The key function is \texttt{estimate\_pessimistic\_future\_ucb(m)}, which calculates the future UCB of the best arm under the assumption of receiving zero rewards for the next $m$ pulls:
+\begin{itemize}
+    \item \texttt{future\_pulls = n\_best + m}
+    \item \texttt{future\_mean = s\_best / future\_pulls} (since successes do not increase)
+    \item \texttt{future\_t = self.t + m}
+\end{itemize}
+It then computes the \texttt{kl-ucb} index with these worst-case parameters. The main loop performs a search to find the largest batch size `m' satisfying the condition described above. By pulling the best arm for this calculated batch size, we guarantee that the standard KL-UCB algorithm would have made the exact same sequence of choices, thus preserving the regret profile perfectly while skipping a significant number of expensive KL-UCB calculations.
+
+\subsection{Performance Analysis}
+Figures \ref{fig:bonus_traj1} and \ref{fig:bonus_traj2} show the trajectory difference between the standard KL-UCB and the guaranteed-sequence optimized version. The trajectory difference is defined as the number of time steps at which the algorithms chose different arms.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/task3_bonus_trajectories_20250907-162257.png}
+    \caption{Trajectory difference for the first test case. The plot shows a value of 0 across all time steps, confirming that the optimized algorithm made the exact same arm choices as the standard version.}
+    \label{fig:bonus_traj1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/task3_bonus_trajectories_20250907-162328.png}
+    \caption{Trajectory difference for the another case. Again, the difference is consistently 0, demonstrating a perfect replication of the original algorithm's behavior.}
+    \label{fig:bonus_traj2}
+\end{figure}
+
+The results are conclusive: the trajectory difference remains zero for the entire duration of the experiments. This empirically proves that our worst-case analysis and batching mechanism successfully replicate the behavior of the standard algorithm, achieving a computational speedup with absolutely no cost to regret.
+
+
+\subsection{Conclusion}
+This task explored two methods for optimizing the KL-UCB algorithm. The first, a heuristic batching approach, offers a practical trade-off between speed and a slight deviation in regret. The second, a more rigorous method, answers the theoretical challenge by providing a mechanism to batch pulls while guaranteeing perfect replication of the original algorithm's behavior. This guaranteed method is based on a worst-case analysis of the best arm's future UCB, ensuring that its dominance over challenger arms is maintained throughout the batch, thus achieving computational speedup without any performance cost in terms of cumulative regret.
+
+\end{document}

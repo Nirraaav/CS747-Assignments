@@ -1,0 +1,16 @@
+Configuration:
+20
+10
+3 4 5
+Testcase:
+8H 10H
+3H 5H 10H
+1H 2H 6H
+
+
+
+
+
+
+
+

@@ -1,0 +1,517 @@
+\documentclass{article}
+
+\newcommand{\myname}{Nirav Rajendra Bhattad}
+\newcommand{\myrollnumber}{23B3307}
+\newcommand{\topicname}{CS 747: Programming Assignment 2 Report}
+
+\title{CS 747: Programming Assignment 2 Report}
+\author{Nirav Rajendra Bhattad (23B3307)}
+\date{\today}
+
+\usepackage{nirav-cs409}
+
+% \usepackage{algorithm}
+% \usepackage{algpseudocode}
+
+\setitemize{itemsep=3pt, topsep=5pt}
+\setenumerate{itemsep=3pt, topsep=5pt}
+
+\begin{document}
+
+\thispagestyle{empty}
+
+\maketitle
+\tableofcontents
+
+\section{Task 1: MDP Planning}
+
+% \begin{abstract}
+% This report details the implementation and analysis of two fundamental algorithms for solving Markov Decision Problems (MDPs): Howard's Policy Iteration (HPI) and Linear Programming (LP). The objective is to compute the optimal value function, $V^*$, and an optimal policy, $\pi^*$, for a given MDP. The implementation is done in Python 3.9.6, utilizing the `numpy` library for numerical operations and `pulp` for solving the linear program. This document covers the theoretical foundations of MDPs, provides a detailed walkthrough of each algorithm's implementation, discusses key design decisions and assumptions, and presents observations on their performance and characteristics based on a set of test instances.
+% \end{abstract}
+
+% --- Introduction ---
+\subsection{Introduction}
+A Markov Decision Process provides a mathematical framework for modeling decision-making in situations where outcomes are partly random and partly under the control of a decision-maker. Solving an MDP involves finding a "policy", a mapping from states to actions, that maximizes a cumulative reward over time. This task requires the implementation of two classical planning algorithms to find such an optimal policy. \\
+
+The primary tasks accomplished are:
+\begin{enumerate}
+    \item \textbf{MDP Parser:} A robust parser to read MDP specifications from a given file format, handling states, actions, transitions, rewards, and discount factors.
+    \item \textbf{Howard's Policy Iteration (HPI):} An implementation of the classic HPI algorithm, which alternates between policy evaluation and policy improvement until convergence to an optimal policy.
+    \item \textbf{Linear Programming (LP) Formulation:} A module that formulates the MDP problem as a linear program and uses the \texttt{pulp} library to find the optimal value function, from which the optimal policy is then derived.
+    \item \textbf{Policy Evaluator:} A function to compute the value function $V^\pi$ for a specific, user-provided policy.
+\end{enumerate}
+% The final script, \texttt{planner.py}, is a command-line tool that orchestrates these components to solve arbitrary MDPs provided as input.
+
+% --- MDP Formulation ---
+\subsection{Problem Formulation: Markov Decision Processes}
+An MDP is formally defined as a 5-tuple $(S, A, T, R, \gamma)$, where:
+\begin{itemize}
+    \item $S$ is a finite set of states.
+    \item $A$ is a finite set of actions.
+    \item $T: S \times A \times S \to [0, 1]$ is the transition probability function, where $T(s, a, s')$ is the probability of transitioning to state $s'$ from state $s$ after taking action $a$. We denote this as $P(s'|s, a)$.
+    \item $R: S \times A \times S \to \mathbb{R}$ is the reward function, where $R(s, a, s')$ is the immediate reward received after transitioning from state $s$ to $s'$ via action $a$.
+    \item $\gamma \in [0, 1]$ is the discount factor, which determines the present value of future rewards.
+\end{itemize}
+
+A policy, $\pi: S \to A$, is a rule that specifies which action to take in each state. The goal is to find an optimal policy, $\pi^*$, that maximizes the expected discounted sum of future rewards. This is achieved by finding the optimal value function, $V^*(s)$, which represents the maximum expected return starting from state $s$. The value function for a given policy $\pi$ is defined by the Bellman expectation equation:
+\begin{equation}\label{eq:bellman_expectation}
+V^\pi(s) = \sum_{s' \in S} T(s, \pi(s), s') \left[ R(s, \pi(s), s') + \gamma V^\pi(s') \right]
+\end{equation}
+The optimal value function, $V^*$, satisfies the Bellman optimality equation:
+\begin{equation}\label{eq:bellman_optimality}
+V^*(s) = \max_{a \in A} \sum_{s' \in S} T(s, a, s') \left[ R(s, a, s') + \gamma V^*(s') \right]
+\end{equation}
+
+% --- Algorithm Implementation ---
+\subsection{Algorithm Implementation}
+
+\subsubsection{Howard's Policy Iteration (HPI)}
+HPI is an iterative algorithm that finds the optimal policy by generating a sequence of monotonically improving policies and value functions. It consists of two main steps that are repeated until the policy no longer changes.
+
+\subsubsection*{Theoretical Overview}
+\begin{enumerate}
+    \item \textbf{Initialization:} Start with an arbitrary policy $\pi_0$ (e.g., always take action 0).
+    \item \textbf{Policy Evaluation:} For the current policy $\pi_k$, compute its value function $V^{\pi_k}$. This involves solving a system of $|S|$ linear equations given by the Bellman expectation equation (Equation~\ref{eq:bellman_expectation}) for all $s \in S$.
+    \item \textbf{Policy Improvement:} For each state $s$, find an action $a$ that improves upon the current policy. This is done by calculating the action-value function, $Q^{\pi_k}(s, a)$, for all actions and updating the policy:
+    \begin{equation}
+    \pi_{k+1}(s) = \argmax_{a \in A} Q^{\pi_k}(s, a) = \argmax_{a \in A} \sum_{s' \in S} T(s, a, s') \left[ R(s, a, s') + \gamma V^{\pi_k}(s') \right]
+    \end{equation}
+    \item \textbf{Termination:} If $\pi_{k+1} = \pi_k$, the algorithm has converged. The policy is now stable and guaranteed to be optimal. Otherwise, set $k \leftarrow k+1$ and return to step 2.
+\end{enumerate}
+
+\subsubsection*{Implementation Details}
+My implementation follows this structure closely.
+\begin{itemize}
+    \item \textbf{Initialization:} The policy is initialized as a NumPy array of zeros, meaning the agent initially chooses action 0 in every state.
+    \item \textbf{Policy Evaluation:} A critical design choice is how to solve the system of linear equations in the evaluation step. While a direct method like \texttt{np.linalg.solve} is possible, it can be computationally expensive ($O(|S|^3)$) and numerically unstable for large, sparse MDPs. Instead, I implemented an \textbf{iterative policy evaluation} approach. This method iteratively applies the Bellman optimality operator until the value function converges. The update rule is:
+    \[ V_{i+1}(s) = \sum_{s' \in S} T(s, \pi(s), s') \left[ R(s, \pi(s), s') + \gamma V_i(s') \right] \]
+    This process continues until the maximum change in the value function across all states, $\max_s |V_{i+1}(s) - V_i(s)|$, falls below a small tolerance threshold $\varepsilon$ (set to $10^{-9}$). This iterative approach is essentially a fixed-policy version of Value Iteration and is more efficient for the sparse transition systems typical in this problem.
+    \item \textbf{Policy Improvement:} In this step, for each state $s$, the $Q$-values for all actions are calculated using the value function from the evaluation step. \texttt{np.argmax} is used to find the action that maximizes the Q-value. This action becomes the new policy for state $s$.
+    \item \textbf{Convergence:} The main loop terminates when a full pass of policy improvement does not change the policy for any state.
+\end{itemize}
+
+% \clearpage
+
+\subsubsection{Linear Programming (LP)}
+The problem of finding the optimal value function can be directly formulated as a linear program.
+
+\subsubsection*{Theoretical Overview}
+The Bellman optimality equation (Equation~\ref{eq:bellman_optimality}) can be rewritten as a set of constraints. The goal is to find the "smallest" value function that satisfies these constraints for all states and actions. This leads to the following LP formulation:
+\begin{align*}
+    \text{Minimize} \quad & \sum_{s \in S} V(s) \\
+    \text{subject to} \quad & V(s) \geq \sum_{s' \in S} T(s, a, s') \left[ R(s, a, s') + \gamma V(s') \right] \quad \forall s \in S, \forall a \in A
+\end{align*}
+This formulation has $|S|$ variables (one for each $V(s)$) and $|S| \times |A|$ constraints. The solution to this LP, $V^*$, is the optimal value function.
+
+\subsubsection*{Implementation Details}
+\begin{itemize}
+    \item \textbf{Problem Formulation:} An \texttt{LpProblem} object is initialized with the objective of minimization.
+    \item \textbf{Variables:} An array of \texttt{LpVariable} objects is created, one for each state $s$, representing $V(s)$.
+    \item \textbf{Objective Function:} The objective is set to the sum of all $V(s)$ variables, i.e., \texttt{lpSum(V\_vars)}.
+    \item \textbf{Constraints:} Two nested loops iterate through every state $s$ and every action $a$. For each pair, a constraint is added to the problem corresponding to the Bellman optimality inequality. For terminal states, an equality constraint $V(s)=0$ is added.
+    \item \textbf{Solving:} The \texttt{prob.solve(PULP\_CBC\_CMD(msg=False))} command is used to invoke the default CBC solver packaged with \texttt{pulp}. The \texttt{msg=False} argument suppresses solver output.
+    \item \textbf{Policy Extraction:} Once the LP solver finds the optimal value function $V^*$, the optimal policy $\pi^*$ is not directly provided. It must be extracted using a one-step lookahead, identical to the policy improvement step in HPI. For each state, we compute the $Q$-values for all actions using $V^*$ and select the action that yields the highest Q-value.
+\end{itemize}
+
+% --- Design Decisions ---
+\subsection{Design Decisions and Assumptions}
+\begin{enumerate}
+    \item \textbf{Data Structures for MDP:} The transition ($T$) and reward ($R$) functions are represented as a list of lists of dictionaries: \texttt{T[s][a][s'] = probability}. This sparse representation is highly efficient in terms of memory, as it only stores entries for transitions with non-zero probabilities, which is crucial for MDPs with large state spaces but few possible outcomes from any given state-action pair.
+    
+    \item \textbf{Iterative vs. Direct Policy Evaluation:} As mentioned, I chose an iterative method for policy evaluation within HPI. This was a critical decision based on performance. For an MDP with 10,000 states, creating and inverting a dense $10,000 \times 10,000$ matrix would be prohibitively slow and memory-intensive. The iterative method leverages the sparsity of the transitions and converges quickly in practice. The tolerance was set to $10^{-9}$ to ensure high precision in the value function estimate.
+
+    \item \textbf{Tie-Breaking:} In both algorithms, when multiple actions yield the same maximum Q-value during policy improvement or extraction, the tie is broken by \texttt{np.argmax()}. This function consistently returns the index of the first occurrence of the maximum value. This provides a deterministic and simple way to handle ties without requiring randomization or more complex rules.
+
+    \item \textbf{Floating Point Precision:} The problem specification requires output values to be printed to at least 6 decimal places. To ensure accuracy and avoid floating-point errors from affecting comparisons, all final outputs are formatted to $12$ decimal places. This high precision helps in passing the autograder checks where minor differences could otherwise cause failures.
+
+    \item \textbf{LP Solver:} The default \texttt{pulp} solver (CBC) was used. No special solver parameters were needed for the provided test cases.
+\end{enumerate}
+
+% --- Results and Observations ---
+\subsection{Results and Observations}
+The implemented \texttt{planner.py} was tested against all $8$ MDP instances provided in the \texttt{data/mdp} directory using the supplied \texttt{autograder.py} script. The implementation passed all tests for both Howard's Policy Iteration and Linear Programming modes, as well as for the $2$ testcases in the policy evaluation mode.
+
+\subsubsection*{Performance Comparison}
+\begin{itemize}
+    \item \textbf{Howard's Policy Iteration:} HPI was observed to be extremely fast, especially for problems with a small number of optimal policy updates. For instance, on smaller MDPs, it often converged in just 2-4 major iterations (policy evaluation + improvement cycles). The runtime is dominated by the policy evaluation step. Since iterative evaluation is used, its speed is proportional to the number of non-zero transitions, making it very efficient on sparse MDPs.
+    
+    \item \textbf{Linear Programming:} The LP approach was also effective and correct. Its performance is contingent on the efficiency of the underlying CBC solver. For the given problems, its runtime was comparable to HPI, though slightly slower on average. The main overhead in the LP approach is the problem construction phase, where $|S| \times |A|$ constraints are built. For very large MDPs (e.g., $|S|=10000, |A|=100$), this could lead to a massive number of constraints (1,000,000), potentially making the LP approach less scalable than HPI.
+\end{itemize}
+
+\subsubsection*{Algorithmic Robustness}
+Both algorithms are guaranteed to find an optimal policy. HPI leverages the structure of the MDP more directly, while LP is a more general mathematical optimization tool. A key observation is that HPI's performance is sensitive to the quality of the initial policy, whereas the LP formulation is independent of any initial policy. 
+
+% --- Appendix ---
+% \appendix
+\subsection{Python Code (planner.py)}
+\begin{lstlisting}[language=Python, caption={Full implementation of planner.py}]
+import argparse
+import numpy as np
+import pulp
+import sys
+
+# set numpy to use 10^-12 precision
+np.set_printoptions(precision=12, suppress=True)
+
+def parse_mdp(filepath):
+    with open(filepath, 'r') as f:
+        lines = f.readlines()
+
+    S, A, gamma = 0, 0, 0.0
+    end_states = set()
+    mdptype = ''
+    
+    T = None
+    R = None
+
+    for line in lines:
+        parts = line.strip().split()
+        if not parts:
+            continue
+        
+        keyword = parts[0]
+
+        if keyword == 'numStates':
+            S = int(parts[1])
+        elif keyword == 'numActions':
+            A = int(parts[1])
+            T = [[{} for _ in range(A)] for _ in range(S)]
+            R = [[{} for _ in range(A)] for _ in range(S)]
+        elif keyword == 'end':
+            end_states = {int(p) for p in parts[1:] if p != '-1'}
+        elif keyword == 'transition':
+            state, action, state_dash, reward, probability = int(parts[1]), int(parts[2]), int(parts[3]), float(parts[4]), float(parts[5])
+            if probability > 0:
+                T[state][action][state_dash] = probability
+                R[state][action][state_dash] = reward
+        elif keyword == 'mdptype':
+            mdptype = parts[1]
+        elif keyword == 'discount':
+            gamma = float(parts[1])
+
+    return S, A, end_states, T, R, mdptype, gamma
+
+def policy_evaluation(mdp_data, policy, tol=1e-9, max_iter=20000):
+    S, A, end_states, T, R, _, gamma = mdp_data
+    
+    V = np.zeros(S)
+    
+    for _ in range(max_iter):
+        delta = 0
+        V_new = np.copy(V)
+        
+        for s in range(S):
+            if s in end_states:
+                continue
+
+            a = policy[s]
+            val = 0
+            for s_dash, prob in T[s][a].items():
+                val += prob * (R[s][a][s_dash] + gamma * V[s_dash])
+            
+            V_new[s] = val
+            delta = max(delta, abs(V_new[s] - V[s]))
+        
+        V = V_new
+        if delta < tol:
+            break    
+    return V
+
+def howards_policy_iteration(mdp_data):
+    S, A, end_states, T, R, _, gamma = mdp_data
+    policy = np.zeros(S, dtype=int)
+    V = np.zeros(S)
+
+    while True:
+        V = policy_evaluation(mdp_data, policy)
+        
+        policy_stable = True
+        new_policy = policy.copy()
+        
+        for s in range(S):
+            if s in end_states:
+                continue
+
+            old_action = policy[s]
+            
+            q_values = np.zeros(A)
+            for a in range(A):
+                q_s_a = 0
+                for s_dash, p in T[s][a].items():
+                    reward = R[s][a][s_dash]
+                    q_s_a += p * (reward + gamma * V[s_dash])
+                q_values[a] = q_s_a
+
+            new_policy[s] = np.argmax(q_values)
+
+            if old_action != new_policy[s]:
+                policy_stable = False
+        
+        policy = new_policy
+        
+        if policy_stable:
+            break
+            
+    return V, policy
+
+def linear_programming(mdp_data):
+    S, A, end_states, T, R, _, gamma = mdp_data
+    
+    prob = pulp.LpProblem("MDP_LP_Solver", pulp.LpMinimize)
+    V_vars = [pulp.LpVariable(f"V_{s}") for s in range(S)]
+    prob += pulp.lpSum(V_vars)
+    
+    for s in range(S):
+        if s in end_states:
+            prob += V_vars[s] == 0
+            continue
+        
+        for a in range(A):
+            expected_R = pulp.lpSum([p * R[s][a][s_dash] for s_dash, p in T[s][a].items()])
+            expected_V = pulp.lpSum([p * V_vars[s_dash] for s_dash, p in T[s][a].items()])
+            
+            prob += V_vars[s] >= expected_R + gamma * expected_V
+    
+    prob.solve(pulp.PULP_CBC_CMD(msg=False))
+  
+    V_star = np.array([v.varValue for v in V_vars])
+    
+    pi_star = np.zeros(S, dtype=int)
+    for s in range(S):
+        if s in end_states:
+            continue
+            
+        q_values = np.zeros(A)
+        for a in range(A):
+            q_s_a = 0
+            for s_dash, p in T[s][a].items():
+                reward = R[s][a][s_dash]
+                q_s_a += p * (reward + gamma * V_star[s_dash])
+            q_values[a] = q_s_a
+        pi_star[s] = np.argmax(q_values)
+        
+    return V_star, pi_star
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description="MDP Planner")
+    parser.add_argument("--mdp", required=True, help="Path to the MDP file")
+    parser.add_argument("--algorithm", default="lp", choices=["hpi", "lp"], help="Algorithm to use")
+    parser.add_argument("--policy", help="Path to a policy file to evaluate")
+    args = parser.parse_args()
+
+    mdp_data = parse_mdp(args.mdp)
+    S = mdp_data[0]
+
+    if args.policy:
+        try:
+            policy_to_eval = np.loadtxt(args.s.policy, dtype=int)
+            V = policy_evaluation(mdp_data, policy_to_eval)
+            policy = policy_to_eval
+        except Exception as e:
+            print(f"Error reading policy file: {e}", file=sys.stderr)
+            sys.exit(1)
+    else:
+        if args.algorithm == 'hpi':
+            V, policy = howards_policy_iteration(mdp_data)
+        elif args.algorithm == 'lp':
+            V, policy = linear_programming(mdp_data)
+
+    for i in range(len(V)):
+        print(f"{V[i]:.12f}\t{policy[i]}")
+\end{lstlisting}
+
+% --- Conclusion ---
+\subsection{Conclusion}
+This task successfully led to the implementation of two foundational algorithms for solving MDPs. Both Howard's Policy Iteration and the Linear Programming formulation were correctly implemented and validated. Key takeaways include the efficiency of iterative methods for policy evaluation in sparse systems and the power of LP as a general tool for expressing optimization problems. The resulting \texttt{planner.py} script is a robust and flexible tool capable of solving a wide range of finite MDPs.
+
+\section{Task 2: MDP Modelling: Strategic Card Play}
+
+\subsection{Introduction}
+
+The task is to model a sequential card game as an MDP. In this game, an agent's goal is to accumulate cards to achieve the highest possible score without the sum of card values exceeding a given \textbf{Threshold}, $T$. The game utilizes a 26-card deck, containing card values $v \in \{1, 2, \dots, 13\}$, each appearing in two suits: Hearts ($\heartsuit$) and Diamonds ($\diamondsuit$). At each decision epoch, the agent can choose one of three action types:
+\begin{itemize}
+    \item \textbf{Add:} Draw a card from the deck and add it to the hand.
+    \item \textbf{Swap:} Replace a specific card in the hand with a new card from the deck.
+    \item \textbf{Stop:} End the game and collect the score.
+\end{itemize}
+A significant \textbf{Bonus}, $B$, is awarded if the final hand contains a specific $3$-card sequence of values, $S_{\text{bonus}}$. The game terminates if the agent chooses to \texttt{Stop} or if the hand's sum meets or exceeds the threshold $T$ (\textbf{Bust}), which results in a score of zero. A crucial rule is that after each action, the remaining deck is reshuffled, making the next draw uniformly random from the cards not currently in the agent's hand. \\
+
+Our goal is to construct an MDP $\mathcal{M} = (\mathcal{S}, \mathcal{A}, \mathcal{T}, \mathcal{R}, \gamma)$ that, when solved by a planner, yields an optimal policy $\pi^*(s)$ guiding the agent's actions to maximize its expected final score.
+
+\subsection{MDP Formulation: A Suit-Agnostic Approach}
+
+The core of the solution lies in an efficient state representation. This section details the formulation based on the logic implemented in the provided Python scripts.
+
+\subsection{State Space (\texorpdfstring{$\mathcal{S}$}{S})}
+
+A naive state representation would track the specific cards (value and suit) in the agent's hand. The size of this state space would be the total number of possible subsets of the 26-card deck:
+\[ |\mathcal{S}_{\text{naive}}| = \sum_{k=0}^{26} \binom{26}{k} = 2^{26} = 67,108,864 \]
+This is computationally intractable for standard dynamic programming algorithms.
+
+\paragraph{Key Design Decision: Suit-Agnostic State Representation.}
+The provided \texttt{encoder.py} implements a crucial simplification. The game's rules for scoring (hand sum), busting, and achieving the bonus depend only on the \textbf{numerical values} of the cards, not their suits. Furthermore, the reshuffling rule implies that the probability of drawing a card of a certain value depends only on how many cards of that value are left in the deck, not their specific suits. \\
+
+Therefore, we can define a state by the {counts of each card value} in the hand. A state $s \in \mathcal{S}$ is represented as a multiset of values, implemented as a set of (value, count) pairs:
+\[ s \equiv \{ (v_1, c_1), (v_2, c_2), \dots, (v_k, c_k) \} \]
+where $v_i \in \{1, \dots, 13\}$ is the card value and $c_i \in \{1, 2\}$ is its count in the hand. In the Python implementation, this is a \texttt{frozenset} of tuples, which is hashable and suitable for dictionary keys. \\
+
+This abstraction dramatically reduces the state space. For a typical threshold of $T=20$, the suit-agnostic approach, as implemented in \texttt{generate\_states\_simplified}, generates {774 states}, a massive reduction compared to the naive approach. \\
+
+The state space $\mathcal{S}$ is constructed programmatically via a Breadth-First Search (BFS) starting from the empty hand ($s_0 = \emptyset$). We also add a single absorbing \textbf{terminal state}, $s_{\text{terminal}}$, which represents the end of the game. Thus, $|\mathcal{S}| = N_{\text{states}} + 1$.
+
+\subsection{Action Space (\texorpdfstring{$\mathcal{A}$}{A})}
+The action space is discrete and consists of $|\mathcal{A}| = 28$ actions, encoded as integers from $0$ to $27$:
+\begin{itemize}
+    \item \textbf{Action 0:} \texttt{Add} a new card.
+    \item \textbf{Actions 1-13:} Nominally, \texttt{Swap} a card with value $v \in \{1, \dots, 13\}$.
+    \item \textbf{Actions 14-26:} Nominally, \texttt{Swap} a card with value $v \in \{1, \dots, 13\}$.
+    \item \textbf{Action 27:} \texttt{Stop} the game.
+\end{itemize}
+In our simplified model, the policy will recommend an action like "swap value 5". The actions $\{5\}$ and $\{18\}$ are functionally identical to the encoder. The \texttt{decoder.py} script is responsible for mapping this abstract action to a concrete card in the hand (e.g., swapping \texttt{5H} over \texttt{5D} if both are present). An action $a \in \mathcal{A}$ may be invalid in a state $s$ (e.g., swapping a value not present in the hand). In such cases, no transition is defined for the $(s, a)$ pair.
+
+\subsection{Transition Probabilities (\texorpdfstring{$\mathcal{T}(s, a, s')$}{T})}
+Let $s$ be the current state, represented by a value-count dictionary $C(s)$. Let $n(s) = \sum_{(v,c) \in C(s)} c$ be the number of cards in the hand. The number of remaining cards in the deck is $N_{\text{rem}} = 26 - n(s)$.
+
+\paragraph{Action \texttt{Stop} ($a=27$):}
+The game terminates with certainty. The transition is deterministic:
+\[ \mathcal{T}(s, 27, s') = \begin{cases} 1 & \text{if } s' = s_{\text{terminal}} \\ 0 & \text{otherwise} \end{cases} \]
+
+\paragraph{Action \texttt{Add} ($a=0$):}
+The agent draws one card from the $N_{\text{rem}}$ cards remaining. The probability of drawing a card of value $v_{\text{draw}}$ is proportional to the number of cards of that value remaining in the deck. Let $c(v,s)$ be the count of value $v$ in state $s$. The number of cards of value $v$ remaining in the deck is $2 - c(v,s)$. The probability of drawing value $v_{\text{draw}}$ is:
+\[ P(v_{\text{draw}} | s) = \frac{2 - c(v_{\text{draw}}, s)}{N_{\text{rem}}} \]
+For each possible $v_{\text{draw}} \in \{1, ..., 13\}$ where $2 - c(v_{\text{draw}}, s) > 0$, a potential next state $s_{\text{potential}}$ is formed by adding $v_{\text{draw}}$ to the hand $s$.
+Let $Sum(s')$ denote the sum of values in a state $s'$.
+\begin{itemize}
+    \item If $Sum(s_{\text{potential}}) \ge T$, the agent busts. The transition is to the terminal state, $s' = s_{\text{terminal}}$.
+    \item Otherwise, a new non-terminal state $s' = s_{\text{potential}}$ is reached.
+\end{itemize}
+The total probability $\mathcal{T}(s, 0, s')$ is the sum of probabilities of all draws that result in state $s'$.
+\[ \mathcal{T}(s, 0, s') = \sum_{v_{\text{draw}} \,:\, \text{next-state}(s, v_{\text{draw}}) = s'} P(v_{\text{draw}} | s) \]
+
+\paragraph{Action \texttt{Swap} ($1 \le a \le 26$):}
+Let $v_{\text{swap}}$ be the value to be swapped. This action is only valid if $c(v_{\text{swap}}, s) > 0$. The implementation in \texttt{encoder.py} defines the transition as follows:
+\begin{enumerate}
+    \item A temporary hand state, $s_{\text{temp}}$, is created by removing one card of value $v_{\text{swap}}$ from $s$.
+    \item A new card is drawn from the \textbf{original remaining deck} of $N_{\text{rem}}$ cards (not a deck of size $N_{\text{rem}}+1$). The probability of drawing $v_{\text{draw}}$ is still $P(v_{\text{draw}} | s)$.
+    \item For each possible $v_{\text{draw}}$, a potential new hand $s_{\text{potential}}$ is formed by adding $v_{\text{draw}}$ to $s_{\text{temp}}$.
+    \item The transition probabilities to the final state $s'$ (which could be $s_{\text{terminal}}$ on a bust) are calculated by summing the probabilities of the draws leading to it, similar to the \texttt{Add} action.
+\end{enumerate}
+
+\subsection{Reward Function (\texorpdfstring{$\mathcal{R}(s, a, s')$}{R})}
+The reward structure is sparse, with non-zero rewards granted only upon entering the terminal state.
+\begin{enumerate}
+    \item \textbf{Reward for Stopping:} If the agent chooses action $a=27$ (\texttt{Stop}) in state $s$:
+    \[ \mathcal{R}(s, 27, s_{\text{terminal}}) = \text{Sum}(s) + B(s) \]
+    where $\text{Sum}(s)$ is the sum of card values and $B(s)$ is the bonus value if $S_{\text{bonus}} \subseteq \{v \; | \; (v,c) \in C(s)\}$, and $0$ otherwise.
+
+    \item \textbf{Reward for Busting:} If an \texttt{Add} or \texttt{Swap} action leads to a bust:
+    \[ \mathcal{R}(s, a, s_{\text{terminal}}) = 0 \quad \text{for } a \in \{0, \dots, 26\} \]
+
+    \item \textbf{Intermediate Rewards:} All transitions between non-terminal states yield zero reward:
+    \[ \mathcal{R}(s, a, s') = 0 \quad \text{for } s' \neq s_{\text{terminal}} \]
+\end{enumerate}
+% The discount factor is set to $\gamma=0.999999$, as this is a finite-horizon, episodic task where the objective is to maximize the total undiscounted final score.
+For an undiscounted, episodic task such as this card game, the theoretically correct discount factor is $\gamma = 1.0$. This choice ensures that the agent's objective is to maximize the simple sum of rewards, which directly corresponds to the final game score. However, a practical issue can arise during planning with $\gamma = 1.0$. \\
+
+The Value Iteration algorithm can converge to an optimal value function $V^*$ for which multiple policies are optimal. A problem occurs if one of these optimal policies is \textbf{improper}, meaning it contains cycles of transient states from which it never reaches a terminal state. This can happen if an action $a_{\text{loop}}$ in a state $s$ leads to subsequent states that all share the same optimal value as $s$. The Q-value for such a looping action would be:
+\[ Q^*(s, a_{\text{loop}}) = \sum_{s'} \mathcal{T}(s, a_{\text{loop}}, s') [R(s, a_{\text{loop}}, s') + 1.0 \cdot V^*(s')] \]
+If the immediate rewards are zero, this simplifies to $Q^*(s, a_{\text{loop}}) = V^*(s)$. If another action $a_{\text{stop}}$ terminates the game with reward $K = V^*(s)$, both actions are deemed equally optimal. A planner's arbitrary tie-breaking may select $a_{\text{loop}}$, resulting in a policy that fails to terminate. \\
+
+To circumvent this, we set the discount factor to a value marginally less than 1, specifically $\gamma = 0.999999$. This introduces a slight penalty for each step taken. The $Q$-value for the looping action now becomes:
+\[ Q(s, a_{\text{loop}}) = \gamma \cdot V(s) \]
+Since $\gamma < 1$, this $Q$-value is now strictly less than $V(s)$. The terminating action, whose value remains $K=V(s)$, becomes the uniquely optimal choice. This technique serves as an effective tie-breaker, enforcing a preference for shorter paths to a terminal state among policies that would otherwise achieve the same total undiscounted reward. It guarantees that the algorithm converges to a proper policy that is guaranteed to terminate, while the proximity of $\gamma$ to 1 ensures that the policy remains near-optimal for the original undiscounted problem.
+
+\subsection{Planning Algorithm and Implementation}
+
+The MDP defined above is solved using the \texttt{planner.py} script, which finds the optimal value function $V^*$ and the corresponding optimal policy $\pi^*$. The script implements two distinct, classic algorithms for this purpose: {Howard's Policy Iteration (HPI)} and {Linear Programming (LP)}, with LP being the default method. Both algorithms are guaranteed to find the optimal solution.
+
+\subsubsection{Howard's Policy Iteration (HPI)}
+As implemented in the \texttt{howards\_policy\_iteration} function, HPI is an iterative algorithm that finds the optimal policy by alternating between two core steps: Policy Evaluation and Policy Improvement. It starts with an arbitrary policy and is guaranteed to converge to the optimal policy $\pi^*$.
+
+\subsubsection*{Policy Evaluation}
+In this step, the algorithm computes the value function, $V^\pi(s)$, for the current fixed policy $\pi$. This value function represents the expected cumulative discounted reward starting from state $s$ and following policy $\pi$ thereafter. It is the unique solution to the system of $|\mathcal{S}|$ linear Bellman expectation equations:
+\[ V^{\pi}(s) = \sum_{s' \in \mathcal{S}} \mathcal{T}(s, \pi(s), s') \left[ \mathcal{R}(s, \pi(s), s') + \gamma V^{\pi}(s') \right], \quad \forall s \in \mathcal{S} \]
+The \texttt{policy\_evaluation} function in the script solves this system iteratively. It repeatedly sweeps through all states, applying the Bellman expectation update until the value function converges to within a small tolerance \texttt{tol}. This is a form of dynamic programming, distinct from solving the system via direct matrix inversion (i.e., solving $(I - \gamma P^\pi)V^\pi = R^\pi$), which can be less efficient for large state spaces.
+
+\subsubsection*{Policy Improvement}
+Once the value function $V^\pi$ for the current policy is known, the algorithm attempts to find a better policy, $\pi'$, in a single step. For each state $s$, it calculates the Q-value for all possible actions $a \in \mathcal{A}$ using a one-step lookahead with the current value function $V^\pi$:
+\[ Q^{\pi}(s, a) = \sum_{s' \in \mathcal{S}} \mathcal{T}(s, a, s') \left[ \mathcal{R}(s, a, s') + \gamma V^{\pi}(s') \right] \]
+The new policy $\pi'$ is then formed by acting greedily with respect to these $Q$-values:
+\[ \pi'(s) \leftarrow \argmax_{a \in \mathcal{A}} Q^{\pi}(s, a) \]
+This process is performed in the main loop of the \texttt{howards\_policy\_iteration} function, where \texttt{q\_values} are computed and the policy is updated via \texttt{np.argmax}. The algorithm terminates when the policy is stable (i.e., $\pi' = \pi$), which guarantees that the current policy and value function are optimal.
+
+\subsubsection{Linear Programming (LP)}
+The default algorithm, implemented in the \texttt{linear\_programming} function, formulates the problem of finding the optimal value function as a linear program. This is a non-iterative approach that solves for $V^*$ directly. The standard LP formulation for an MDP is as follows:
+
+\begin{equation}
+\begin{aligned}
+& \underset{V}{\text{minimize}}
+& & \sum_{s \in \mathcal{S}} V(s) \\
+& \text{subject to}
+& & V(s) \ge \sum_{s' \in \mathcal{S}} \mathcal{T}(s, a, s') \left[ \mathcal{R}(s, a, s') + \gamma V(s') \right], \; \forall s \in \mathcal{S}, \forall a \in \mathcal{A}
+\end{aligned}
+\end{equation}
+
+The objective function, Minimize \texttt{sum(V(s))}, ensures that we find the smallest possible values that satisfy the constraints. The constraints enforce the Bellman optimality condition: for every state $s$, its value $V(s)$ must be greater than or equal to the expected value obtained by taking any action $a$ and continuing optimally thereafter. The solution to this LP, $V_{LP}^*$, is the optimal value function $V^*$. \\
+
+The script uses the \texttt{pulp} library to construct and solve this LP. The \texttt{V\_vars} are the decision variables, the objective is set with \texttt{pulp.lpSum(V\_vars)}, and the Bellman constraints are added in the nested loops.
+
+\paragraph{Policy Extraction.}
+The LP formulation solves for the optimal value function $V^*$ but not the policy $\pi^*$ directly. Therefore, after the LP solver finds $V^*$, a final \textbf{policy extraction} step is required. This is identical to the policy improvement step in HPI: for each state, the optimal action is found by performing a one-step lookahead using the now-known optimal value function $V^*$:
+\[ \pi^*(s) = \argmax_{a \in \mathcal{A}} \sum_{s' \in \mathcal{S}} \mathcal{T}(s, a, s') \left[ \mathcal{R}(s, a, s') + \gamma V^*(s) \right] \]
+This is implemented in the final block of the \texttt{linear\_programming} function, where \texttt{q\_values} are computed and \texttt{pi\_star} is determined. \\
+
+The \texttt{decoder.py} script takes this policy and maps it to specific game instances. Since the policy is suit-agnostic (e.g., "swap a 5"), the decoder must resolve this for a hand that might contain \texttt{5H}, \texttt{5D}, or both. The implementation uses a simple but effective heuristic: if a choice exists between suits for a given value, it prefers the card corresponding to the lower action index (i.e., Hearts over Diamonds).
+
+\subsection{Strategies and Insights from the Optimal Policy}
+
+Analysis of the optimal policy generated by the planner reveals a sophisticated, multi-phase strategy. The policy transitions seamlessly from aggressive hand-building to careful optimization and finally to cautious risk aversion. The following analysis uses the optimal actions for a game with \textbf{Threshold=20}, \textbf{Bonus=10}, and \textbf{Sequence={3, 4, 5}}.
+
+\subsubsection{Phase 1: Early Game - Aggressive Addition (Low Hand Sum)}
+\textbf{Principle:} When the hand sum is low (roughly less than $7$) and the risk of busting is zero, the policy always chooses to add a new card to build a foundation.
+\begin{itemize}
+    \item \textbf{Scenario:} The hand is empty or has a very low sum.
+    \item \textbf{Examples from Policy:}
+        \begin{itemize}
+            \item \texttt{ -> 0} (\texttt{Add})
+            \item \texttt{3H -> 0} (\texttt{Add})
+            \item \texttt{1H 2D -> 0} (\texttt{Add})
+        \end{itemize}
+    \item \textbf{Analysis:} At the start, the expected value of any hand is low. Stopping is suboptimal, and swapping offers little advantage with an undeveloped hand. The singular focus is on increasing the number of cards and the hand's potential value. Action \texttt{0} (\texttt{Add}) is universally optimal in these low-sum states.
+\end{itemize}
+
+\subsubsection{Phase 2: Mid-Game - Strategic Swapping for Optimization (Medium Hand Sum)}
+\textbf{Principle:} Once the hand sum is in a medium range (roughly $7-14$), the policy shifts from adding to optimizing hand quality via swaps. This allows "fishing" for better cards without increasing hand size, which preserves flexibility.
+\begin{itemize}
+    \item \textbf{Scenario:} The hand is mediocre, but the sum is not yet high enough to stop.
+    \item \textbf{Example:} Hand is \texttt{1H 6D} (Sum $7$). Optimal Action: \texttt{1} (Swap \texttt{1H}).
+    \item \textbf{Analysis:} The \texttt{1H} contributes minimally to the score. Rather than adding a third card and increasing the sum, the policy swaps the weakest link. This action attempts to improve the hand's potential (e.g., by drawing a higher card or a bonus sequence card) while maintaining a small, low-sum hand, thereby maximizing future options.
+    \item \textbf{Example:} Hand is \texttt{8H} (Sum $8$). Optimal Action: \texttt{8} (Swap 8H).
+    \item \textbf{Analysis:} A single $8$ is not a strong hand. Instead of adding and committing to a two-card hand with a higher sum, the policy "re-rolls" by swapping the $8$, hoping for a higher-value card (like a $10$ or $11$) or a bonus card.
+\end{itemize}
+
+\subsubsection{Phase 3: The Bonus Hunt - Counter-intuitive Flexibility}
+\textbf{Principle:} The $10$-point bonus for the \{3, 4 ,5\} sequence is so valuable that the policy makes surprising moves to acquire it, prioritizing a low hand size and sum to maximize opportunities.
+\begin{itemize}
+    \item \textbf{Scenario:} The hand contains two of the three bonus cards.
+    \item \textbf{Example:} Hand is \texttt{3H 4D} (Sum $7$). Optimal Action: \texttt{3} (Swap \texttt{3H}).
+    \item \textbf{Analysis:} This reveals a fascinating, non-obvious strategy. A human player might be tempted to \texttt{Add}, hoping to draw a 5. However, the MDP chooses to swap an {existing piece} of the sequence. By swapping the \texttt{3H}, the hand remains at size two (e.g., \texttt{{4D, new\_card}}). This keeps the sum low and maximizes the number of future turns (and therefore draws) available to find the missing \texttt{5} without the pressure of a rapidly increasing sum forcing a premature \texttt{Stop} decision. It is a sophisticated play to maximize long-term expected value.
+    \item \textbf{Example:} Hand is \texttt{4H 5H} (Sum 9). Optimal Action: \texttt{4} (Swap \texttt{4H}).
+    \item \textbf{Analysis:} The same logic applies. The policy discards the \texttt{4H} to hunt for a \texttt{3}, keeping the hand small and flexible, which the planner has calculated is the path with the highest probability of eventually securing the $10$-point bonus.
+\end{itemize}
+
+\subsubsection{Phase 4: Late Game - Extreme Conservatism (High Hand Sum)}
+\textbf{Principle:} When the hand sum is high ($17$ or more), the risk of busting is too great. The policy's overwhelming priority becomes locking in the current score.
+\begin{itemize}
+    \item \textbf{Scenario:} The hand sum is close to the threshold of $20$.
+    \item \textbf{Example:} Hand is \texttt{7H 10H} (Sum $17$). Optimal Action: \texttt{27} (\texttt{Stop}).
+    \item \textbf{Analysis:} The current score is a certain $17$. To add or swap, the agent must draw a $1$ or $2$ to avoid busting. The probability of busting by drawing a card of value $3$ or greater is extremely high. The policy correctly calculates that the expected value of drawing is far lower than the guaranteed $17$ points.
+    \item \textbf{Example:} Hand is \texttt{9H 10H} (Sum $19$). Optimal Action: \texttt{27} (\texttt{Stop}).
+    \item \textbf{Analysis:} With a sum of $19$, any draw of a card with value 1 or greater will cause a bust (as the sum becomes $\ge 20$). Since all cards have value $\ge 1$, busting is guaranteed. The only rational action is to \texttt{Stop} and secure the $19$ points.
+\end{itemize}
+
+\subsection{Conclusion}
+
+We have successfully modeled the strategic card game as a tractable MDP by employing a suit-agnostic state representation. This abstraction was critical for managing the state space complexity -- reducing it drastically while retaining the essential stochastic dynamics of the game. The formal definition of states, actions, transitions, and a sparse reward function directly aligns the MDP's objective with the game's goal of score maximization. Solving this MDP yields an optimal policy that provides clear, quantifiable, and strategically sound guidance. The emergent strategies demonstrate a sophisticated balance between securing immediate rewards, pursuing high-value long-term goals like the bonus, and actively managing risk through intelligent action selection.
+
+\end{document}

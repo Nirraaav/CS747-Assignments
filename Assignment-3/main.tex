@@ -1,0 +1,275 @@
+\documentclass{article}
+
+\newcommand{\myname}{Nirav Rajendra Bhattad}
+\newcommand{\myrollnumber}{23B3307}
+\newcommand{\topicname}{CS 747: Programming Assignment 3 Report}
+
+\title{CS 747: Programming Assignment 3 Report}
+\author{Nirav Rajendra Bhattad (23B3307)}
+\date{\today}
+
+\usepackage{nirav-cs409}
+
+% \usepackage{algorithm}
+% \usepackage{algpseudocode}
+
+\setitemize{itemsep=3pt, topsep=5pt}
+\setenumerate{itemsep=3pt, topsep=5pt}
+
+\begin{document}
+
+\thispagestyle{empty}
+
+\maketitle
+\tableofcontents
+
+\section{Task 1: Playing against Random player}
+
+The objective of Task 1 is to design an agent that consistently defeats an opponent employing a uniformly random move selection policy. The \texttt{RandomAgent} is expected to make frequent and severe tactical blunders, such as leaving pieces undefended or missing opportunities for captures. \\
+
+Our approach, therefore, is not to find the "perfect" move, but to implement a "rational" agent that satisfies two key conditions:
+\begin{enumerate}
+    \item \textbf{Avoid Blunders:} The agent must not make any obvious one-move mistakes that lead to an immediate material loss.
+    \item \textbf{Capitalize on Blunders:} The agent must be able to see one move ahead to identify and exploit the opponent's mistakes (e.g., capturing a freely offered piece).
+\end{enumerate}
+To achieve this, we selected the classical \textbf{Minimax search algorithm} with a fixed depth, as it directly addresses these requirements by simulating "my move" $\Longrightarrow$ "opponent's best response."
+
+\subsection{Algorithm and Logic}
+The core logic is an implementation of the \textbf{Minimax algorithm} with \textbf{Alpha-Beta Pruning}, constrained to a search depth of \textbf{2-ply}. A 2-ply search evaluates the game tree one full move ahead (the agent's move, followed by the opponent's single best reply).
+
+\subsubsection{Minimax Search}
+The \texttt{move()} function acts as the root (Maximizing) node.
+\begin{enumerate}
+    \item \textbf{Ply 1 (Agent's Move - MAX Node):} The agent iterates through all its legal moves. For each move $M_1$, it simulates the resulting board state $S_1$.
+    \item \textbf{Ply 2 (Opponent's Reply - MIN Node):} From state $S_1$, the agent iterates through all the opponent's possible replies $M_2$. It assumes the opponent will choose the reply $M_2^*$ that leads to the state $S_2$ with the \textit{lowest} evaluation score (i.e., the best outcome for the opponent).
+    \item \textbf{Move Selection:} The agent selects the move $M_1^*$ from Ply 1 that maximizes the score from Ply 2. In essence, it chooses the move that leads to the "best-of-the-worst-case" scenarios.
+\end{enumerate}
+
+\subsubsection{Optimization: Alpha-Beta Pruning}
+To accelerate the search, alpha-beta pruning is implemented.
+\begin{itemize}
+    \item \textbf{Alpha ($\alpha$):} Represents the minimum score that the maximizing player is assured of.
+    \item \textbf{Beta ($\beta$):} Represents the maximum score that the minimizing player is assured of.
+    \item \textbf{Pruning:} At a MIN node (Ply 2), if the evaluation of a move $S_2$ is less than or equal to $\alpha$ (i.e., $S_2 \le \alpha$), the search for this branch is terminated. This move is already worse than a previously explored option for the MAX player, so the MIN player's other replies from this branch are irrelevant. A symmetric cutoff (using $\beta$) is implemented for the MIN node logic (when the agent plays as Black).
+\end{itemize}
+
+\subsubsection{Optimization: Move Ordering}
+The efficiency of alpha-beta pruning is highly dependent on move order. The \texttt{order\_moves()} function is used at each ply to sort moves before they are explored. This heuristic sort prioritizes "good" moves, dramatically increasing the likelihood of early cutoffs. Moves are scored and sorted based on:
+\begin{enumerate}
+    \item \textbf{Promotions:} Any promotion move is given a large static bonus (1000).
+    \item \textbf{Captures:} Moves that capture an opponent's piece are scored by the value of the piece being captured.
+\end{enumerate}
+This strategy ensures that high-impact moves are evaluated first, setting $\alpha$ and $\beta$ to effective values as quickly as possible.
+
+\subsection{Heuristics and Evaluation Function}
+The agent's decision-making is driven by a purely materialistic evaluation function.
+
+\subsubsection{Piece Values}
+The relative value of each piece is defined as follows:
+\begin{itemize}
+    \item \textbf{Pawn:} 100
+    \item \textbf{Knight:} 300
+    \item \textbf{Bishop:} 310
+    \item \textbf{Rook:} 500
+    \item \textbf{Queen:} 900
+    \item \textbf{King:} 20000 (A sufficiently high value to ensure it is never captured)
+\end{itemize}
+
+\subsubsection{Static Evaluation Function}
+The \texttt{evaluate\_board()} function computes the static material balance of any given board state $S$. The score is calculated from White's perspective:
+$$ E(S) = \sum_{p \in \text{WhitePieces}} \text{Value}(p) - \sum_{p \in \text{BlackPieces}} \text{Value}(p) $$
+When the agent plays as Black, the algorithm simply seeks to minimize this score.
+
+\subsubsection{Efficient Incremental Evaluation}
+A key optimization is that the \texttt{evaluate\_board()} function is \textit{not} called at every leaf node. Instead, an efficient \textbf{incremental evaluation} is used during the search:
+\begin{enumerate}
+    \item The material score $S_0$ is calculated once by \texttt{evaluate\_board()} at the root node.
+    \item At Ply 1, the score $S_1$ is calculated as $S_1 = S_0 + \Delta_1$, where $\Delta_1$ is the immediate material change from the agent's move (calculated by \texttt{get\_material\_change()}).
+    \item At Ply 2, the final leaf score $S_2$ is $S_2 = S_1 - \Delta_2$, where $\Delta_2$ is the material change from the opponent's reply.
+\end{enumerate}
+The \texttt{get\_material\_change()} function correctly accounts for the value of captured pieces and the \textit{net gain} from pawn promotions (e.g., $Q_{\text{val}} - P_{\text{val}}$).
+
+\subsubsection{Terminal Node Handling}
+The agent explicitly handles terminal states (checkmate or stalemate) at Ply 2.
+\begin{itemize}
+    \item \textbf{Checkmate:} A checkmate is assigned an evaluation of $\pm\infty$ (\texttt{float('inf')}), ensuring it is always chosen if available or avoided if threatened.
+    \item \textbf{Stalemate:} A stalemate is assigned a penalty ($-100$ for White, $+100$ for Black) to discourage the agent from forcing a draw when a material advantage could be pursued.
+\end{itemize}
+
+\subsection{Training and Observations}
+\subsubsection{Training}
+No training was involved. This agent is based on a classical, deterministic search algorithm and relies entirely on its pre-defined heuristics.
+
+\subsubsection{Key Observations}
+The 2-ply Minimax search is perfectly suited for defeating a \texttt{RandomAgent}. The random player will constantly create 1-ply threats and 1-ply blunders.
+\begin{itemize}
+    \item Our agent, by searching two plies, can see its own move and the opponent's \textit{best} response.
+    \item This
+    means it will \textbf{never} make a move $M_1$ that allows the opponent to win material with a reply $M_2$ (it will see this and assign $M_1$ a low score).
+    \item Conversely, if the \texttt{RandomAgent} has just made a move that allows our agent to capture a piece, our 2-ply search will identify this. It will see that the move $M_1$ (capture) leads to a high material score, and that the opponent's best reply $M_2$ cannot recapture that material.
+\end{itemize}
+Therefore, the agent's strategy is fundamentally sound for this task, as it perfectly counters the random opponent's lack of foresight.
+
+\clearpage
+
+\section{Task 2: Playing Against Rational Player}
+
+The objective for Task 2 is to defeat a \texttt{RationalAgent}. This implies the opponent is also using a search-based algorithm and will not make the 1-ply tactical blunders that the \texttt{RandomAgent} from Task 1 was prone to. \\
+
+To defeat a rational opponent, our agent must possess two critical capabilities:
+\begin{enumerate}
+    \item \textbf{Deeper Tactical Foresight:} The agent must see further than 1-2 plies to identify and execute multi-move tactical sequences (e.g., forks, skewers) and to avoid falling into them.
+    \item \textbf{Positional Understanding:} A purely materialistic evaluation is insufficient. The agent must comprehend that some board positions are "better" than others, even with equal material.
+\end{enumerate}
+Our approach is to implement a deeper \textbf{Minimax search (4-ply)} and enhance the \texttt{evaluate\_board()} function with \textbf{Piece-Square Tables (PSTs)} to encode positional heuristics.
+
+\subsection{Algorithm and Logic}
+The core of the agent is a recursive implementation of the {Minimax algorithm} with {Alpha-Beta Pruning}, set to a fixed search depth of $4$.
+
+\subsubsection{Search Algorithm}
+The search is initiated by the \texttt{move()} function (the root node, Ply 0) and handled recursively by the \texttt{alphabeta()} function for Plies 1-4.
+\begin{itemize}
+    \item \textbf{Root (\texttt{move()})}: Iterates through all legal moves from the current state, calling \texttt{alphabeta()} for each move to get its evaluated score. It tracks the \texttt{best\_move} found and manages the root-level $\alpha$ and $\beta$ values.
+    \item \textbf{Recursive Step (\texttt{alphabeta()})}: This is a standard NegaMax-style alpha-beta implementation.
+        \begin{itemize}
+            \item \textbf{Base Case:} The recursion terminates if `\texttt{depth == 0}' or if the game is over (checkmate/stalemate). It then calls \texttt{evaluate\_board()} to get the static score of the leaf node.
+            \item \textbf{Recursive Call:} For each legal move, it generates a copy of the board, makes the move, and calls itself with `\texttt{depth - 1}` and inverted player (e.g., `\texttt{is\_maximizing=False}').
+            \item \textbf{Pruning:} The algorithm maintains $\alpha$ (best score for MAX) and $\beta$ (best score for MIN). If at any node $\alpha \ge \beta$ (for a MAX node) or $\beta \le \alpha$ (for a MIN node), the entire sub-tree is pruned as it cannot influence the final result.
+        \end{itemize}
+\end{itemize}
+
+\subsubsection{Optimization: Move Ordering}
+A 4-ply search is computationally expensive. To meet the 100ms time limit, the efficiency of alpha-beta pruning is paramount. We employ a heuristic \texttt{order\_moves()} function.
+\begin{enumerate}
+    \item This function is called at every node before iterating through legal moves.
+    \item It scores moves based on simple heuristics:
+        \begin{itemize}
+            \item \textbf{Promotions:} Given a large static bonus (1000).
+            \item \textbf{Captures:} Scored by the value of the captured piece.
+        \end{itemize}
+    \item Moves are then sorted in descending order of this score.
+\end{enumerate}
+By evaluating "promising" moves (like captures) first, the algorithm quickly establishes strong $\alpha$ and $\beta$ bounds, maximizing the number of sub-trees pruned and dramatically reducing search time.
+
+\subsection{Heuristics and Evaluation Function}
+The \texttt{evaluate\_board()} function is the agent's "brain." It is significantly more advanced than in Task 1 and combines material balance with positional heuristics. \\
+
+The final score $E(S)$ for a state $S$ is calculated (from White's perspective) as:
+$$ E(S) = \sum_{p \in \text{Pieces}} \text{Sign}(p) \times (\text{Value}_{\text{material}}(p) + \text{Value}_{\text{positional}}(p, \text{pos}(p))) $$
+where $\text{Sign}(p)$ is +1 for White and -1 for Black.
+
+\subsubsection{Component 1: Material Balance}
+The agent uses standard relative piece values, identical to Task 1:
+\begin{itemize}
+    \item \textbf{Pawn:} 100
+    \item \textbf{Knight:} 300
+    \item \textbf{Bishop:} 310 (Slightly more than Knight)
+    \item \textbf{Rook:} 500
+    \item \textbf{Queen:} 900
+    \item \textbf{King:} 20000 (A pseudo-infinite value to represent its "invincibility" in material terms)
+\end{itemize}
+
+\subsubsection{Component 2: Positional Heuristics (Piece-Square Tables)}
+This is the key heuristic for Task 2. A set of 5x4 tables (\texttt{self.piece\_square\_table}) defines a static positional bonus (or penalty) for each piece type on each square. These tables are mirrored vertically for Black.
+\begin{itemize}
+    \item \textbf{Pawn Table:} Strongly incentivizes advancing. The first rank for White has a bonus of +90, while the starting rank has +10. This encourages pawn promotion.
+    \item \textbf{Knight Table:} Incentivizes centralization. The central squares $([2,1], [2,2])$ have a +10 bonus, while the edges have a -20 penalty.
+    \item \textbf{Bishop Table:} Similar to the Knight, encouraging central placement.
+    \item \textbf{King Table:} This is an "endgame" table, encouraging the King to advance (+20, +30 on the final two ranks). This heuristic works in Microchess due to the small board and rapid transition to endgames.
+\end{itemize}
+This positional component allows the agent to distinguish between two states of equal material, preferring the one where its pieces are more active, centralized, and safer.
+
+\subsubsection{Terminal Node Evaluation}
+Terminal states are handled explicitly and override all other heuristics.
+\begin{itemize}
+    \item \textbf{Checkmate:} A win for White is $\texttt{float(`inf')}$. A win for Black is $\texttt{float(`-inf')}$.
+    \item \textbf{Stalemate/Draw:} Evaluated as $\texttt{0}$.
+\end{itemize}
+
+\subsection{Training and Observations}
+\subsubsection{Training}
+No training or machine learning was involved. The agent's logic is entirely deterministic, based on hand-crafted heuristics (PSTs) and a classical search algorithm.
+
+\subsubsection{Key Observations}
+A 4-ply search is significantly more powerful than a 2-ply one. The \texttt{RandomAgent} from Task 1 could be beaten by just reacting to its immediate blunders. The \texttt{RationalAgent}, however, requires proactive planning. \\
+
+Our 4-ply agent can now "see" simple tactical threats. For example, it can play a move $M_1$ that threatens a fork on $M_2$. The opponent is forced to respond to the threat $M_2$, and our agent can then continue its attack. The Piece-Square Tables complement this by guiding the agent to "good" squares, naturally creating threats and building a strong position, which is essential for out-calculating another rational player.
+
+\clearpage
+
+\section{Task 3: Build Your Best Agent}
+
+\subsection{Approach and Objective}
+The objective of Task 3 is to design the "best possible" agent to compete against the \texttt{RationalAgent}, adhering to a 5-ply maximum search depth and a 200ms average move time. \\
+
+Our approach is to build upon the successful architecture from Task 2. The combination of a \textbf{Minimax search with Alpha-Beta Pruning} and a \textbf{positional evaluation function (Piece-Square Tables)} proved effective against a rational opponent. For this task, we maintain this stable and robust framework. \\
+
+The agent uses a \textbf{4-ply search depth} (`\texttt{self.search\_depth = 4}'). This is a conservative choice, well within the 5-ply limit. It ensures that the agent consistently meets the stringent 200ms time constraint while still providing sufficient tactical foresight to out-calculate the opponent. The core strategy remains the same: defeat the \texttt{RationalAgent} by combining deeper tactical calculation with a superior understanding of positional play. \\
+
+Our script for task-2 and task-3 is exactly the same, as during testing, the agent performed optimally at 4-ply depth without exceeding time limits. \\
+
+\subsection{Algorithm and Logic}
+The core of the agent is a recursive implementation of the \textbf{Minimax algorithm} with \textbf{Alpha-Beta Pruning}, set to a fixed search depth of \textbf{4-ply}.
+
+\subsubsection{Search Algorithm}
+The search is initiated by the \texttt{move()} function (the root node, Ply 0) and handled recursively by the \texttt{alphabeta()} function for Plies 1-4.
+\begin{itemize}
+    \item \textbf{Root (\texttt{move()})}: Iterates through all legal moves from the current state, calling \texttt{alphabeta()} for each move to get its evaluated score. It tracks the \texttt{best\_move} found and manages the root-level $\alpha$ and $\beta$ values.
+    \item \textbf{Recursive Step (\texttt{alphabeta()})}: This is a standard NegaMax-style alpha-beta implementation.
+        \begin{itemize}
+            \item \textbf{Base Case:} The recursion terminates if `depth == 0` or if the game is over (checkmate/stalemate). It then calls \texttt{evaluate\_board()} to get the static score of the leaf node.
+            \item \textbf{Recursive Call:} For each legal move, it generates a copy of the board, makes the move, and calls itself with `\texttt{depth - 1}` and inverted player (e.g., `\texttt{is\_maximizing=False}`).
+            \item \textbf{Pruning:} The algorithm maintains $\alpha$ (best score for MAX) and $\beta$ (best score for MIN). If at any node $\alpha \ge \beta$ (for a MAX node) or $\beta \le \alpha$ (for a MIN node), the entire sub-tree is pruned.
+        \end{itemize}
+\end{itemize}
+
+\subsubsection{Optimization: Move Ordering}
+The efficiency of the 4-ply search is critically dependent on effective pruning. We employ a heuristic \texttt{order\_moves()} function at every node in the search tree.
+\begin{enumerate}
+    \item It scores moves based on simple, high-impact heuristics:
+        \begin{itemize}
+            \item \textbf{Promotions:} Given a large static bonus (1000).
+            \item \textbf{Captures:} Scored by the value of the captured piece.
+        \end{itemize}
+    \item Moves are then sorted in descending order of this score.
+\end{enumerate}
+By evaluating "promising" moves (captures, promotions) first, the algorithm rapidly establishes strong $\alpha$ and $\beta$ bounds, maximizing the number of sub-trees pruned and ensuring the search completes within the time limit.
+
+\subsubsection{Heuristics and Evaluation Function}
+The \texttt{evaluate\_board()} function combines material balance with positional heuristics to assess the "goodness" of a board state. \\
+
+The final score $E(S)$ for a state $S$ is calculated (from White's perspective) as:
+$$ E(S) = \sum_{p \in \text{Pieces}} \text{Sign}(p) \times (\text{Value}_{\text{material}}(p) + \text{Value}_{\text{positional}}(p, \text{pos}(p))) $$
+where $\text{Sign}(p)$ is +1 for White and -1 for Black. \\
+
+\subsection{Component 1: Material Balance}
+The agent uses standard relative piece values:
+\begin{itemize}
+    \item \textbf{Pawn:} 100, \textbf{Knight:} 300, \textbf{Bishop:} 310, \textbf{Rook:} 500, \textbf{Queen:} 900
+    \item \textbf{King:} 20000 (A pseudo-infinite value)
+\end{itemize}
+
+\subsubsection{Component 2: Positional Heuristics (Piece-Square Tables)}
+A set of 5x4 tables (\texttt{self.piece\_square\_table}) defines a static positional bonus (or penalty) for each piece type on each square. These tables are mirrored vertically for Black.
+\begin{itemize}
+    \item \textbf{Pawn Table:} Strongly incentivizes pawn advancement towards promotion.
+    \item \textbf{Knight/Bishop Tables:} Incentivize centralization, placing pieces on active squares.
+    \item \textbf{King Table:} Encourages the King to advance in the endgame, which is common on the small 5x4 board.
+\end{itemize}
+This positional component is crucial for breaking ties in materially-equal positions and for guiding the agent to build a strong, active position.
+
+\subsubsection{Terminal Node Evaluation}
+Terminal states are handled with absolute priority.
+\begin{itemize}
+    \item \textbf{Checkmate:} A win is $\texttt{float(`inf')}$; a loss is $\texttt{float(`-inf')}$.
+    \item \textbf{Stalemate/Draw:} Evaluated as $\texttt{0}$.
+\end{itemize}
+
+\subsection{Training and Observations}
+\subsubsection{Training}
+No training or machine learning was involved. The agent's performance relies entirely on its deterministic search algorithm and its hand-crafted heuristics (the Piece-Square Tables).
+
+\subsubsection{Key Observations}
+This agent represents a classical, robust approach to game-playing AI. By not extending to the 5-ply limit, we gain a significant margin of safety in terms of performance, ensuring no timeouts. The agent's strength comes from the synergy of its 4-ply tactical calculation and the positional guidance of its evaluation function. This combination is sufficient to consistently identify and exploit subtle inaccuracies made by another rational agent.
+
+\end{document}

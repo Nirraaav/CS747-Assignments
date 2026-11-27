@@ -1,0 +1,21 @@
+{
+    "Task1Agent": {
+        "wins_white": 18,
+        "wins_black": 18,
+        "total_wins": 36,
+        "total_time": 6.15609030800033,
+        "moves": 1399,
+        "avg_time": 0.00440035047033619
+    },
+    "RandomAgent": {
+        "wins_white": 0,
+        "wins_black": 0,
+        "total_wins": 0,
+        "total_time": 0.839913475000202,
+        "moves": 1405,
+        "avg_time": 0.0005978031850535245
+    },
+    "draws": 64,
+    "avg_game_length": 14.0,
+    "avg_game_length_plies": 28.04
+}
